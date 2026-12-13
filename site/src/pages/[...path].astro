@@ -1,6 +1,8 @@
 ---
 import {posts,title} from '../blog';
 import Layout from '../Layout.astro';
+import Icon from '../Icon.astro';
+import Article from '../Article.astro';
 export function getStaticPaths(){
   const paths = ['','tags','categories','archives'];
   for (const p of posts) {
@@ -10,17 +12,28 @@ export function getStaticPaths(){
 }
 const path = Astro.params.path || '';
 const post = posts.find(p=>p.url==='/'+path+'/');
-const Article = post?.Content;
 const archive = path.startsWith('archives');
 const period = path.slice(9).replace('/','-');
 const key = path==='tags'?'tags':'categories';
-const groups = [...new Set(posts.flatMap(p=>p[key]||[]))];
-const heading = post?.title || (archive?'归档 '+period:path==='tags'?'标签':'分类');
+const groups = [...new Set(posts.flatMap(p=>p[key]))];
+const heading = post?.title || (archive?('归档 '+period).trim():path==='tags'?'标签':'分类');
 ---
-<Layout heading={path?heading:title} home={!path}>
-{post ? <article data-pagefind-body><time>{post.date}</time><h1 data-pagefind-meta="title">{post.title}</h1><Article /></article> :
-!path ? <><h2>最近更新</h2>{posts.map(p=><a class="entry" href={p.url}><div><time>{p.date}</time><h3>{p.title}</h3><p>{p.text.split('\n')[0].replace(/\[([^\]]+)\]\([^)]+\)/g,'$1')}</p></div><span>↗</span></a>)}</> :
-<><h1>{heading}</h1>{archive ? posts.filter(p=>p.date.startsWith(period)).map(p=><a class="entry" href={p.url}><time>{p.date}</time>{p.title}</a>) :
-groups.length ? groups.map(g=><section><h2>{g}</h2>{posts.filter(p=>[p[key]].flat().includes(g)).map(p=><p><a href={p.url}>{p.title}</a></p>)}</section>) :
+<Layout heading={path?heading:title} home={!path} post={post}>
+{post ? <Article post={post}/> :
+!path ? <>
+  <div class="section-head"><h2>最近更新</h2><a href="/archives/">全部归档 <Icon name="arrow" size={17}/></a></div>
+  <div class="feed">
+    {posts.map(p=><a class="card" href={p.url}>
+      <div class="card-text">
+        <div class="meta"><Icon name="date" size={15}/><time datetime={p.date}>{p.date}</time><Icon name="time" size={15}/>{p.minutes} 分钟{p.draft && <b>草稿</b>}</div>
+        <h3>{p.title}</h3>
+        <p>{p.excerpt}</p>
+      </div>
+      {p.cover && <div class="cover"><img alt="" src={p.cover} width="840" height="473" loading="lazy"/></div>}
+    </a>)}
+  </div>
+</> :
+<><h1>{heading}</h1>{archive ? posts.filter(p=>p.date.startsWith(period)).map(p=><a class="entry" href={p.url}><time datetime={p.date}>{p.date}</time>{p.title}</a>) :
+groups.length ? groups.map(g=><section id={g}><h2>{g}</h2>{posts.filter(p=>p[key].includes(g)).map(p=><p><a href={p.url}>{p.title}</a></p>)}</section>) :
 <p>暂无{heading}。<a href="/archives/">浏览全部文章 →</a></p>}</>}
 </Layout>

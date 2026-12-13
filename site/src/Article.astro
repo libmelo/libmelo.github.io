@@ -1,0 +1,39 @@
+---
+import Icon from './Icon.astro';
+import 'katex/dist/katex.min.css';
+import mermaidFile from 'mermaid/dist/mermaid.min.js?url';
+import {posts} from './blog';
+const {post}=Astro.props;
+const {Content,headings}=post;
+const index=posts.indexOf(post);
+const newer=posts[index-1],older=posts[index+1];
+---
+<article data-pagefind-body>
+  <a href="/archives/" class="return" data-pagefind-ignore>← 全部归档</a>
+  <h1 data-pagefind-meta="title">{post.title}</h1>
+  <div class="meta" data-pagefind-ignore>
+    <Icon name="date" size={16}/><time datetime={post.date}>{post.date}</time>
+    <Icon name="time" size={16}/>约 {post.minutes} 分钟
+    {post.draft && <b>草稿</b>}
+  </div>
+  {post.cover && <img class="lead" width="840" height="473" src={post.cover} alt=""/>}
+  {headings.length>0 && <aside class="toc" data-pagefind-ignore>
+    <details open><summary>文章目录</summary>
+      {headings.map(h=><a href={'#'+h.slug} class:list={{sub:h.depth===3}}>{h.text}</a>)}
+    </details>
+  </aside>}
+  <div class="prose" data-mermaid={mermaidFile}><Content/></div>
+  {post.doi && <p>DOI · <a href={'https://doi.org/'+post.doi}>{post.doi}</a></p>}
+  <div class="topics">
+    {post.categories.map(c=><a href={'/categories/#'+encodeURIComponent(c)}>{c}</a>)}
+    {post.tags.map(t=><a href={'/tags/#'+encodeURIComponent(t)}>#{t}</a>)}
+  </div>
+  <div class="neighbours" data-pagefind-ignore>
+    {older && <a href={older.url}><small>← 较早的文章</small>{older.title}</a>}
+    {newer && <a href={newer.url}><small>较新的文章 →</small>{newer.title}</a>}
+  </div>
+</article>
+<dialog id="zoom" aria-label="查看大图"><form method="dialog"><button aria-label="关闭大图"><Icon name="close"/></button></form><img alt=""/></dialog>
+<script>
+  import './reading.js';
+</script>

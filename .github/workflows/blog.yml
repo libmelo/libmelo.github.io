@@ -19,10 +19,55 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+          cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build
         env:
           TZ: Asia/Shanghai
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-artifact@v6
         with:
+          name: site
           path: site/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/source' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency: publish-blog
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          path: published
+      - uses: actions/download-artifact@v7
+        with:
+          name: site
+          path: output
+      - name: Publish verified static files to the Pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/source" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo 'A newer source revision is available.'
+            exit 0
+          fi
+          test -s output/index.html
+          test -s output/pagefind/pagefind.js
+          test -f output/.nojekyll
+          test -z "$(find output -type l -print -quit)"
+          rsync -a --delete --exclude=/.git --exclude=/.github --exclude=/CNAME output/ published/
+          cd published
+          git add -A
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Publish $GITHUB_SHA"
+            git push origin HEAD:master
+          fi
+          # GITHUB_TOKEN pushes do not automatically trigger Pages.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
