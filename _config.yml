@@ -3,12 +3,12 @@
 ## Source: https://github.com/hexojs/hexo/
 
 # Site
-title: Libmelo's Blog
-subtitle: A novel website
-description: Python and others
+title: 碳基小模型的训练记录
+subtitle: 记录学习、研究与生活。
+description: 记录学习、研究与生活。
 keywords: Python Data Analysis
 author: Lm
-language: en
+language: zh-CN
 timezone: Asia/Shanghai
 
 # URL
