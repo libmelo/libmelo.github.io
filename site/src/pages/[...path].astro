@@ -1,39 +1,37 @@
 ---
-import {posts,title} from '../blog';
+import {posts,title,sections,acg,categoriesIn} from '../blog';
 import Layout from '../Layout.astro';
-import Icon from '../Icon.astro';
+import Feed from '../Feed.astro';
 import Article from '../Article.astro';
+
 export function getStaticPaths(){
-  const paths = ['','tags','categories','archives'];
+  const paths = ['','tags','categories','archives', ...[...sections,acg].map(s=>s.url.slice(1,-1))];
   for (const p of posts) {
     paths.push(p.url.slice(1,-1),'archives/'+p.date.slice(0,4),'archives/'+p.date.slice(0,7).replace('-','/'));
   }
   return [...new Set(paths)].map(path=>({params:{path:path||undefined}}));
 }
 const path = Astro.params.path || '';
-const post = posts.find(p=>p.url==='/'+path+'/');
+const url = '/'+path+'/';
+const post = posts.find(p=>p.url===url);
+const collection = [...sections,acg].find(s=>s.url===url);
 const archive = path.startsWith('archives');
 const period = path.slice(9).replace('/','-');
-const key = path==='tags'?'tags':'categories';
-const groups = [...new Set(posts.flatMap(p=>p[key]))];
-const heading = post?.title || (archive?('归档 '+period).trim():path==='tags'?'标签':'分类');
+const tags = [...new Set(posts.flatMap(p=>p.tags))];
+const heading = post?.title || collection?.name || (archive?('归档 '+period).trim():path==='tags'?'标签':'分类');
 ---
-<Layout heading={path?heading:title} home={!path} post={post}>
-{post ? <Article post={post}/> :
-!path ? <>
-  <div class="section-head"><h2>最近更新</h2><a href="/archives/">全部归档 <Icon name="arrow" size={17}/></a></div>
-  <div class="feed">
-    {posts.map(p=><a class="card" href={p.url}>
-      <div class="card-text">
-        <div class="meta"><Icon name="date" size={15}/><time datetime={p.date}>{p.date}</time><Icon name="time" size={15}/>{p.minutes} 分钟{p.draft && <b>草稿</b>}</div>
-        <h3>{p.title}</h3>
-        <p>{p.excerpt}</p>
-      </div>
-      {p.cover && <div class="cover"><img alt="" src={p.cover} width="840" height="473" loading="lazy"/></div>}
-    </a>)}
-  </div>
-</> :
-<><h1>{heading}</h1>{archive ? posts.filter(p=>p.date.startsWith(period)).map(p=><a class="entry" href={p.url}><time datetime={p.date}>{p.date}</time>{p.title}</a>) :
-groups.length ? groups.map(g=><section id={g}><h2>{g}</h2>{posts.filter(p=>p[key].includes(g)).map(p=><p><a href={p.url}>{p.title}</a></p>)}</section>) :
-<p>暂无{heading}。<a href="/archives/">浏览全部文章 →</a></p>}</>}
+<Layout heading={path?heading:title} home={!path} post={post} collection={collection}>
+  {post && <Article post={post}/>}
+  {(!path || collection) && <Feed collection={collection}/>}
+  {(archive || path==='categories' || path==='tags') && <h1>{heading}</h1>}
+  {archive && posts.filter(p=>p.date.startsWith(period)).map(p=>
+    <a class="entry" href={p.url}><time datetime={p.date}>{p.date}</time>{p.title}</a>)}
+  {path==='categories' && sections.map(s=><section>
+    <h2><a href={s.url}>{s.name}</a></h2>
+    <div class="topics">{categoriesIn(s).map(c=><a href={c.url}>{c.name}</a>)}</div>
+  </section>)}
+  {path==='tags' && (tags.length ? tags.map(tag=><section id={tag}>
+    <h2>{tag}</h2>
+    {posts.filter(p=>p.tags.includes(tag)).map(p=><p><a href={p.url}>{p.title}</a></p>)}
+  </section>) : <p>暂无标签。<a href="/archives/">浏览全部文章 →</a></p>)}
 </Layout>

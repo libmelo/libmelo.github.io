@@ -1,0 +1,15 @@
+---
+import Layout from '../Layout.astro';
+import {title} from '../blog';
+---
+<Layout heading="关于我" description="我是 libmelo，在这里记录技术学习、生物信息学阅读和日常见闻。">
+  <div class="about">
+    <img src="/mark.svg" alt="" width="60" height="60"/>
+    <h1>关于我</h1>
+    <p>你好，我是 <a href="https://github.com/libmelo">libmelo</a>。这里是我的个人博客《{title}》。</p>
+    <p>学一门编程语言、跑通一个机器学习模型，沿途遇到的问题和解法，我想把它们写进<a href="/tech/">技术笔记</a>。<a href="/research/">科研前沿</a>用来整理生物信息学和组学分析的论文笔记。</p>
+    <p>偶尔也写点<a href="/essays/">个人随笔</a>，记下生活里的小事，聊聊喜欢的<a href="/essays/acg/">动画、漫画和游戏</a>。</p>
+    <h2>项目与联系</h2>
+    <p>这个博客用 Astro 构建，托管在 GitHub Pages。可以在 GitHub 上查看<a href="https://github.com/libmelo/libmelo.github.io">博客源码</a>，或通过<a href="https://github.com/libmelo/libmelo.github.io/issues">仓库的 Issues</a>反馈问题。</p>
+  </div>
+</Layout>
