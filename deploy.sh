@@ -1,3 +1,5 @@
-hexo clean
-hexo generate
-hexo deploy
+#!/bin/sh
+set -eu
+npm run clean
+npm run build
+npm run deploy
