@@ -16,6 +16,12 @@ for (const file of ['index.html','tags/index.html','categories/index.html','arch
   'pagefind/pagefind.js','dragon.webp','moonlight.webp','mark.svg','.nojekyll']){
   assert(fs.statSync(path.join(root,file)).size>0,file);
 }
+const {languages}=JSON.parse(read('pagefind/pagefind-entry.json'));
+assert(Object.keys(languages).length>0,'Pagefind 没有生成索引');
+for(const {hash} of Object.values(languages)){
+  const meta='pagefind/pagefind.'+hash+'.pf_meta';
+  assert(fs.existsSync(path.join(root,meta)) && fs.statSync(path.join(root,meta)).size>0,'搜索入口引用的索引不存在 '+meta);
+}
 const files=fs.readdirSync(root,{recursive:true}).filter(file=>/\.(html|xml)$/.test(file));
 for (const file of files) {
   const html=read(file);
