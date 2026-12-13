@@ -6,6 +6,8 @@ const root = path.resolve(__dirname,'../site/dist');
 const site = 'https://libmelo.github.io';
 const title = '碳基小模型的训练日志';
 const read = file => fs.readFileSync(path.join(root,file),'utf8');
+const legacyTheme=fs.readFileSync(path.resolve(__dirname,'../themes/next/_config.yml'),'utf8');
+assert(!/^[ \t]*client_secret:[ \t]*[^\s#]/m.test(legacyTheme), '旧主题中不应填写客户端密钥');
 
 for (const file of ['index.html','tags/index.html','categories/index.html','archives/index.html','404.html',
   'archives/2019/index.html','archives/2019/10/index.html','archives/2019/12/index.html',
