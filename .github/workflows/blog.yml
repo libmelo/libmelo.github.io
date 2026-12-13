@@ -63,9 +63,12 @@ jobs:
           test -s output/pagefind/pagefind.js
           test -f output/.nojekyll
           test -z "$(find output -type l -print -quit)"
-          rsync -a --delete --exclude=/.git --exclude=/.github --exclude=/CNAME output/ published/
+          # The Pagefind manifest can change without changing size or mtime.
+          rsync -a --checksum --delete --exclude=/.git --exclude=/.github --exclude=/CNAME output/ published/
+          diff -qr output/pagefind published/pagefind
           cd published
           git add -A
+          git show :pagefind/pagefind-entry.json | cmp - ../output/pagefind/pagefind-entry.json
           if ! git diff --cached --quiet; then
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Publish $GITHUB_SHA"
             git push origin HEAD:master
