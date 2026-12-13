@@ -1,20 +1,52 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>归档 2019-10 | 碳基小模型的训练日志</title><link rel="canonical" href="https://libmelo.github.io/archives/2019/10/"><link rel="alternate" type="application/atom+xml" href="/atom.xml" title="碳基小模型的训练日志"><meta name="description" content="记录学习、研究与生活。"><meta property="og:image" content="https://libmelo.github.io/dragon.webp?v=sea-breeze"><link rel="stylesheet" href="/_astro/Layout.Cfwyg6sg.css"></head><body> <header><nav><a class="brand" href="/">libmelo</a> <a href="/">首页</a><a href="/tags/">标签</a><a href="/categories/">分类</a><a href="/archives/">归档</a> <button id="find" aria-label="搜索"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"></circle><path d="m15 15 6 6"></path></svg></button></nav></header>  <main><h1>归档 2019-10</h1><a class="entry" href="/2019/10/29/hello-world/"><time>2019-10-29</time>Hello World</a></main> <footer>© Lm · <a href="/atom.xml">RSS</a> · Astro / <a href="https://github.com/matsuzaka-yuki/Mizuki">Mizuki</a><br>GPT 龙娘原设 · <a href="https://www.bilibili.com/video/BV1tE9XBbErS/">ZipZipPipe</a> 横幅为 AI 同人插画</footer> <dialog><form method="dialog"><input aria-label="搜索文章" placeholder="搜索文章…" type="search" autofocus><button>关闭</button></form><div id="results" aria-live="polite"></div></dialog> <script>
-const box=document.querySelector('dialog'), input=box.querySelector('input'), results=document.querySelector('#results');
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>归档 2019-10 | 碳基小模型的训练日志</title><link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="canonical" href="https://libmelo.github.io/archives/2019/10/"><link rel="alternate" type="application/atom+xml" href="/atom.xml" title="碳基小模型的训练日志"><meta name="description" content="在有限的上下文窗口里，学习无限的世界。"><meta property="og:description" content="在有限的上下文窗口里，学习无限的世界。"><meta property="og:title" content="归档 2019-10 | 碳基小模型的训练日志"><meta property="og:url" content="https://libmelo.github.io/archives/2019/10/"><meta property="og:type" content="website"><meta property="og:image" content="https://libmelo.github.io/dragon.webp?v=sea-breeze"><script>
+    (() => {
+      const system = matchMedia('(prefers-color-scheme: dark)');
+      const root = document.documentElement;
+      function apply(value) {
+        const mode = ['light','dark'].includes(value) ? value : 'auto';
+        const theme = mode === 'auto' ? (system.matches?'dark':'light') : mode;
+        root.dataset.theme = theme;
+        root.dataset.mode = mode;
+        const night = document.querySelector('#night');
+        if (night) night.media = theme === 'dark' ? 'all' : 'not all';
+        document.querySelectorAll('[data-choice]').forEach(btn => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.choice === mode));
+        });
+      }
+      function restore() {
+        try { apply(localStorage.getItem('blog-theme')); } catch { apply('auto'); }
+      }
+      restore();
+      document.addEventListener('DOMContentLoaded', restore);
+      system.addEventListener('change', () => { if(root.dataset.mode==='auto') apply('auto'); });
+      window.addEventListener('storage', restore);
+      window.addEventListener('pageshow', restore);
+      document.addEventListener('click', e => {
+        const button = e.target.closest('[data-choice]');
+        if (!button) return;
+        try {localStorage.setItem('blog-theme',button.dataset.choice)} catch {}
+        apply(button.dataset.choice);
+        document.querySelector('#modes').hidePopover();
+        document.querySelector('#theme').focus({preventScroll:true});
+      });
+    })();
+  </script><link rel="stylesheet" href="/_astro/Layout.B9M3MGWY.css"><link rel="stylesheet" href="/_astro/_..CQlRs0BK.css"></head> <body> <a class="skip" href="#content">跳到正文</a> <header class="bar"> <nav aria-label="主导航"> <a class="brand" href="/" aria-label="libmelo 首页"><img width="31" height="31" src="/mark.svg" alt=""><span>libmelo</span></a> <a class="navlink" href="/">首页</a><a class="navlink" href="/tags/">标签</a><a class="navlink" href="/categories/">分类</a><a class="navlink" aria-current="page" href="/archives/">归档</a> <div class="tools"> <button id="find" aria-label="搜索文章" title="搜索文章"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6"></path></svg></button> <button id="theme" popovertarget="modes" aria-label="切换主题" title="切换主题"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"></path></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z"></path></svg></button> </div> </nav> <div popover="auto" id="modes" role="group" aria-label="外观"> <button data-choice="light"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"></path></svg>日间</button><button data-choice="dark"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z"></path></svg>夜间</button><button data-choice="auto"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H3zM8 21h8m-4-4v4"></path></svg>跟随系统</button> </div>  </header>  <main id="content" class="panel"><h1>归档 2019-10</h1><a class="entry" href="/2019/10/29/hello-world/"><time datetime="2019-10-29">2019-10-29</time>Hello World</a></main> <footer> <div>© Lm <a href="https://github.com/libmelo">GitHub</a> · <a href="/atom.xml">RSS</a> · Astro / <a href="https://github.com/matsuzaka-yuki/Mizuki">Mizuki</a></div> <p lang="en">Carbon-based intelligence · Still training.</p> <small>GPT 龙娘原设 · <a href="https://www.bilibili.com/video/BV1tE9XBbErS/">ZipZipPipe</a> 横幅为 AI 同人插画</small> </footer> <dialog id="search" aria-label="搜索文章"> <form method="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6"></path></svg><input aria-label="搜索文章" placeholder="搜索文章…" type="search" autofocus><button aria-label="关闭"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></form> <div id="results" aria-live="polite"></div> </dialog> <script>
+const box=document.querySelector('#search'), input=box.querySelector('input'), results=document.querySelector('#results');
 document.querySelector('#find').onclick=()=>box.showModal();
 let engine, seq=0;
 input.oninput=async()=>{
- const id=++seq, q=input.value.trim();
- results.replaceChildren();
- if(!q)return;
- try{
-  engine??=import('/pagefind/pagefind.js');
-  const hits=await (await engine).search(q);
-  const rows=await Promise.all(hits.results.slice(0,15).map(r=>r.data()));
-  if(id!==seq)return;
-  if(!rows.length)results.textContent='没有找到相关文章';
-  for(const row of rows){
-   const a=document.createElement('a');a.href=row.url;a.textContent=row.meta.title;results.append(a);
-  }
- }catch{results.textContent='搜索暂时不可用，请浏览归档。'}
+  const id=++seq, q=input.value.trim();
+  results.replaceChildren();
+  if(!q)return;
+  try {
+    engine??=import('/pagefind/pagefind.js');
+    const hits=await (await engine).search(q);
+    const rows=await Promise.all(hits.results.slice(0,15).map(r=>r.data()));
+    if(id!==seq)return;
+    if(!rows.length)results.textContent='没有找到相关文章';
+    for(const row of rows){
+      const a=document.createElement('a');a.href=row.url;a.textContent=row.meta.title;results.append(a);
+    }
+  }catch{if(id===seq)results.textContent='搜索暂时不可用，请浏览归档。'}
 };
-</script></body></html>
+</script> </body></html>
