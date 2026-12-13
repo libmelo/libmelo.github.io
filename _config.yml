@@ -3,17 +3,17 @@
 ## Source: https://github.com/hexojs/hexo/
 
 # Site
-title: Libmelo's Blog
-subtitle: A novel website
-description: Python and others
-keywords: Python Data anaylsis
+title: 碳基小模型的训练日志
+subtitle: 记录学习、研究与生活。
+description: 记录学习、研究与生活。
+keywords: Python Data Analysis
 author: Lm
-language: en
-timezone:
+language: zh-CN
+timezone: Asia/Shanghai
 
 # URL
 ## If your site is put in a subdirectory, set url as 'http://yoursite.com/child' and root as '/child/'
-url: http://yoursite.com
+url: https://libmelo.github.io
 root: /
 permalink: :year/:month/:day/:title/
 permalink_defaults:
