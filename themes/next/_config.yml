@@ -643,7 +643,7 @@ gitalk:
   enable: false
   github_id: libmelo # GitHub repo owner
   repo: libmelo.github.io # Repository name to store issues
-  client_id: 975b9246bee592864abb # GitHub Application Client ID
+  client_id:
   client_secret:
   admin_user: libmelo # GitHub repo owner and collaborators, only these guys can initialize gitHub issues
   distraction_free_mode: true # Facebook-like distraction free mode

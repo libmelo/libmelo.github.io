@@ -38,6 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     concurrency: publish-blog
     permissions:
+      actions: read
       contents: write
       pages: write
     steps:
@@ -69,5 +70,18 @@ jobs:
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Publish $GITHUB_SHA"
             git push origin HEAD:master
           fi
-          # GITHUB_TOKEN pushes do not automatically trigger Pages.
-          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+          # Wait for branch publishing before requesting an explicit Pages build.
+          revision=$(git rev-parse HEAD)
+          runs="repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$revision&per_page=20"
+          for attempt in {1..30}; do
+            sleep 5
+            state=$(gh api "$runs" --jq '[.workflow_runs[] | select(.name=="pages build and deployment" and .head_branch=="master")] | sort_by(.id) | last | if . == null then "missing" else (.conclusion // .status) end')
+            echo "Pages $revision: $state"
+            if [[ "$state" == success ]]; then exit 0; fi
+            if [[ "$attempt" == 2 && "$state" =~ ^(missing|cancelled|failure)$ ]]; then
+              gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+            fi
+            if [[ "$attempt" -gt 4 && "$state" =~ ^(failure|cancelled|timed_out)$ ]]; then exit 1; fi
+          done
+          echo "::error::Pages did not confirm publication of $revision"
+          exit 1

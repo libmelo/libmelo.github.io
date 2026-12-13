@@ -25,6 +25,7 @@ const canonical=new URL(Astro.url.pathname,Astro.site);
   <meta property="og:title" content={pageTitle}/>
   <meta property="og:url" content={canonical}/>
   <meta property="og:type" content={post?'article':'website'}/>
+  {post && <meta property="article:published_time" content={post.published}/>}
   <meta property="og:image" content={new URL(post?.cover || banner,Astro.site)}/>
   <script is:inline>
     (() => {
