@@ -1,0 +1,26 @@
+---
+import {posts,title} from '../blog';
+import Layout from '../Layout.astro';
+export function getStaticPaths(){
+  const paths = ['','tags','categories','archives'];
+  for (const p of posts) {
+    paths.push(p.url.slice(1,-1),'archives/'+p.date.slice(0,4),'archives/'+p.date.slice(0,7).replace('-','/'));
+  }
+  return [...new Set(paths)].map(path=>({params:{path:path||undefined}}));
+}
+const path = Astro.params.path || '';
+const post = posts.find(p=>p.url==='/'+path+'/');
+const Article = post?.Content;
+const archive = path.startsWith('archives');
+const period = path.slice(9).replace('/','-');
+const key = path==='tags'?'tags':'categories';
+const groups = [...new Set(posts.flatMap(p=>p[key]||[]))];
+const heading = post?.title || (archive?'归档 '+period:path==='tags'?'标签':'分类');
+---
+<Layout heading={path?heading:title} home={!path}>
+{post ? <article data-pagefind-body><time>{post.date}</time><h1 data-pagefind-meta="title">{post.title}</h1><Article /></article> :
+!path ? <><h2>最近更新</h2>{posts.map(p=><a class="entry" href={p.url}><div><time>{p.date}</time><h3>{p.title}</h3><p>{p.text.split('\n')[0].replace(/\[([^\]]+)\]\([^)]+\)/g,'$1')}</p></div><span>↗</span></a>)}</> :
+<><h1>{heading}</h1>{archive ? posts.filter(p=>p.date.startsWith(period)).map(p=><a class="entry" href={p.url}><time>{p.date}</time>{p.title}</a>) :
+groups.length ? groups.map(g=><section><h2>{g}</h2>{posts.filter(p=>[p[key]].flat().includes(g)).map(p=><p><a href={p.url}>{p.title}</a></p>)}</section>) :
+<p>暂无{heading}。<a href="/archives/">浏览全部文章 →</a></p>}</>}
+</Layout>

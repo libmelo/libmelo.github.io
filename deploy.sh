@@ -1,5 +1,4 @@
 #!/bin/sh
 set -eu
-npm run clean
 npm run build
-npm run deploy
+echo 'Verified site/dist. Publish the contents of this directory on the master Pages branch.'

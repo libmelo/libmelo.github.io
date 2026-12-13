@@ -1,0 +1,48 @@
+---
+import {title} from './blog';
+import './_transition-vars.css';
+import './banner.css';
+import './summer.css';
+import 'katex/dist/katex.min.css';
+const {heading,home=false}=Astro.props;
+const menu=[['/','首页'],['/tags/','标签'],['/categories/','分类'],['/archives/','归档']];
+---
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>{home?title:heading+' | '+title}</title>
+<link rel="canonical" href={new URL(Astro.url.pathname,Astro.site)}/>
+<link rel="alternate" type="application/atom+xml" href="/atom.xml" title={title}/>
+<meta name="description" content="记录学习、研究与生活。"/>
+<meta property="og:image" content={new URL('/dragon.webp',Astro.site)}/>
+</head><body>
+<header><nav><a class="brand" href="/">libmelo</a>
+{menu.map(([url,label])=><a aria-current={Astro.url.pathname===url?'page':undefined} href={url}>{label}</a>)}
+<button id="find" aria-label="搜索"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button></nav></header>
+{home && <div class="sea"><img src="/dragon.webp" alt="GPT 白龙娘在海边的窗前写日志" fetchpriority="high"/>
+<div class="intro"><h1 class="banner-title">碳基小模型的<br/>训练日志</h1><p class="banner-subtitle">记录学习、研究与生活。</p></div>
+<div id="header-waves" aria-hidden="true"><svg viewBox="0 20 150 32" preserveAspectRatio="none"><defs><path id="gentle-wave" d="M-160 44c30 0 58-18 88-18s58 18 88 18 58-18 88-18 58 18 88 18v48h-352z"/></defs>
+{[0,3,5,7].map((y,i)=><use href="#gentle-wave" x={48+i*18} y={y} opacity={(i+1)/4}/>)}</svg></div></div>}
+<main><slot/></main>
+<footer>© Lm · <a href="/atom.xml">RSS</a> · Astro / <a href="https://github.com/matsuzaka-yuki/Mizuki">Mizuki</a><br/>GPT 龙娘原设 · <a href="https://www.bilibili.com/video/BV1tE9XBbErS/">ZipZipPipe</a>　横幅为 AI 同人插画</footer>
+<dialog><form method="dialog"><input aria-label="搜索文章" placeholder="搜索文章…" type="search" autofocus/><button>关闭</button></form><div id="results" aria-live="polite"></div></dialog>
+<script is:inline>
+const box=document.querySelector('dialog'), input=box.querySelector('input'), results=document.querySelector('#results');
+document.querySelector('#find').onclick=()=>box.showModal();
+let engine, seq=0;
+input.oninput=async()=>{
+ const id=++seq, q=input.value.trim();
+ results.replaceChildren();
+ if(!q)return;
+ try{
+  engine??=import('/pagefind/pagefind.js');
+  const hits=await (await engine).search(q);
+  const rows=await Promise.all(hits.results.slice(0,15).map(r=>r.data()));
+  if(id!==seq)return;
+  if(!rows.length)results.textContent='没有找到相关文章';
+  for(const row of rows){
+   const a=document.createElement('a');a.href=row.url;a.textContent=row.meta.title;results.append(a);
+  }
+ }catch{results.textContent='搜索暂时不可用，请浏览归档。'}
+};
+</script></body></html>
