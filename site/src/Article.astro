@@ -2,14 +2,17 @@
 import Icon from './Icon.astro';
 import 'katex/dist/katex.min.css';
 import mermaidFile from 'mermaid/dist/mermaid.min.js?url';
-import {posts} from './blog';
+import {posts,categoryUrl} from './blog';
 const {post}=Astro.props;
 const {Content,headings}=post;
 const index=posts.indexOf(post);
 const newer=posts[index-1],older=posts[index+1];
 ---
 <article data-pagefind-body>
-  <a href="/archives/" class="return" data-pagefind-ignore>← 全部归档</a>
+  <div class="return" data-pagefind-ignore>
+    <a href={post.section.url}>← {post.section.name}</a>
+    {post.categories.map(c=><a href={categoryUrl(post.section,c)}>{c}</a>)}
+  </div>
   <h1 data-pagefind-meta="title">{post.title}</h1>
   <div class="meta" data-pagefind-ignore>
     <Icon name="date" size={16}/><time datetime={post.date}>{post.date}</time>
@@ -25,7 +28,6 @@ const newer=posts[index-1],older=posts[index+1];
   <div class="prose" data-mermaid={mermaidFile}><Content/></div>
   {post.doi && <p>DOI · <a href={'https://doi.org/'+post.doi}>{post.doi}</a></p>}
   <div class="topics">
-    {post.categories.map(c=><a href={'/categories/#'+encodeURIComponent(c)}>{c}</a>)}
     {post.tags.map(t=><a href={'/tags/#'+encodeURIComponent(t)}>#{t}</a>)}
   </div>
   <div class="neighbours" data-pagefind-ignore>

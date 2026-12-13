@@ -26,13 +26,24 @@ title: "夏日笔记"
 date: "2026-07-12 10:00:00"
 draft: true
 description: "写下这篇文章想解决的问题或主要结论。"
-tags: [随笔, 学习]
-categories: [笔记]
+section: 个人随笔
+categories: [ACG]
+tags: [动画, 夏天]
 cover: /covers/glider.webp
 ---
 ```
 
-可选字段包括摘要、标签、分类、封面和 `doi`。封面放在 `site/public/covers/`，使用以 `/covers/` 开头的网址。可在正文用 `![图像说明](/covers/glider.webp)`。没有封面时卡片使用纯文字，没有摘要时显示首行内容。
+`section` 选择一个栏目。未填写时归入个人随笔。改栏目或子分类不会改变文章网址。
+
+| 栏目 | 子分类示例 |
+| --- | --- |
+| [技术笔记](https://libmelo.github.io/tech/) | 编程语言、机器学习、开发工具、游戏开发 |
+| [科研前沿](https://libmelo.github.io/research/) | 生物信息学、微生物学、组学分析、文献解读 |
+| [个人随笔](https://libmelo.github.io/essays/) | ACG、日常 |
+
+`categories` 决定栏目页内的筛选项。除常驻的 [ACG](https://libmelo.github.io/essays/acg/) 外，子分类有文章后才会出现。动画、漫画和游戏随笔使用 `section: 个人随笔` 与 `categories: [ACG]`。跨栏目主题可写入 `tags`，例如游戏开发笔记可以归入技术笔记，添加 `tags: [ACG]`。
+
+摘要、标签、子分类、封面和 `doi` 都可以省略。封面放在 `site/public/covers/`，使用以 `/covers/` 开头的网址。可在正文用 `![图像说明](/covers/glider.webp)`。没有封面时卡片使用纯文字，没有摘要时显示首行内容。
 
 ### 公式与图表
 
@@ -49,5 +60,6 @@ flowchart LR
 
 - 发布工作流见 [blog.yml](.github/workflows/blog.yml)。PR 只运行构建检查。推送到 `source` 后，独立发布任务把已检查产物同步到 Pages 的 `master` 分支并请求构建。可在 Actions 中选择 `source` 手动重试。回退时请还原相应源码提交。
 - 主题布局在 `site/src`，浏览器通过 `blog-theme` 记住外观偏好，默认跟随系统。文章样式和阅读工具分别在 `summer.css`、`reading.js`。
+- 栏目定义在 [blog.js](site/src/blog.js)，列表和筛选在 [Feed.astro](site/src/Feed.astro)。栏目插画在 `site/public/sections/`，关于页在 [about.astro](site/src/pages/about.astro)。
 - 请勿在 Markdown、客户端代码或静态资源里保存 OAuth 密钥。旧 Hexo 主题仅作历史参考，Gitalk 已禁用。
 - 角色原设和主题许可见 [NOTICE](site/NOTICE.md)。
