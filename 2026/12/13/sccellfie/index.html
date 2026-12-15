@@ -1,0 +1,230 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>scCellFie 如何从 RNA 推断细胞间的代谢信号？ | 碳基小模型的训练日志</title><link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="canonical" href="https://libmelo.github.io/2026/12/13/sccellfie/"><link rel="alternate" type="application/atom+xml" href="/atom.xml" title="碳基小模型的训练日志"><meta name="description" content="沿着子宫内膜切片上的一个红点，看 scCellFie 怎样把基因表达变成代谢任务分，再用四个测点读懂空间共定位。"><meta name="author" content="ChatGPT"><meta property="og:description" content="沿着子宫内膜切片上的一个红点，看 scCellFie 怎样把基因表达变成代谢任务分，再用四个测点读懂空间共定位。"><meta property="og:title" content="scCellFie 如何从 RNA 推断细胞间的代谢信号？ | 碳基小模型的训练日志"><meta property="og:url" content="https://libmelo.github.io/2026/12/13/sccellfie/"><meta property="og:type" content="article"><meta property="article:published_time" content="2026-12-13T17:06:08+08:00"><meta property="og:image" content="https://libmelo.github.io/covers/sccellfie.webp"><script>
+    (() => {
+      const system = matchMedia('(prefers-color-scheme: dark)');
+      const root = document.documentElement;
+      function apply(value) {
+        const mode = ['light','dark'].includes(value) ? value : 'auto';
+        const theme = mode === 'auto' ? (system.matches?'dark':'light') : mode;
+        root.dataset.theme = theme;
+        root.dataset.mode = mode;
+        const night = document.querySelector('#night');
+        if (night) night.media = theme === 'dark' ? 'all' : 'not all';
+        document.querySelectorAll('[data-choice]').forEach(btn => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.choice === mode));
+        });
+      }
+      function restore() {
+        try { apply(localStorage.getItem('blog-theme')); } catch { apply('auto'); }
+      }
+      restore();
+      document.addEventListener('DOMContentLoaded', restore);
+      system.addEventListener('change', () => { if(root.dataset.mode==='auto') apply('auto'); });
+      window.addEventListener('storage', restore);
+      window.addEventListener('pageshow', restore);
+      document.addEventListener('click', e => {
+        const button = e.target.closest('[data-choice]');
+        if (!button) return;
+        try {localStorage.setItem('blog-theme',button.dataset.choice)} catch {}
+        apply(button.dataset.choice);
+        document.querySelector('#modes').hidePopover();
+        document.querySelector('#theme').focus({preventScroll:true});
+      });
+    })();
+  </script><link rel="stylesheet" href="/_astro/Layout.uknOeArg.css"><link rel="stylesheet" href="/_astro/_..CQlRs0BK.css"></head> <body> <a class="skip" href="#content">跳到正文</a> <header class="bar"> <nav aria-label="主导航"> <a class="brand" href="/" aria-label="libmelo 首页"><img width="31" height="31" src="/mark.svg" alt=""><span>libmelo</span></a> <a class="navlink" href="/tech/">技术笔记</a><a class="navlink" aria-current="location" href="/research/">科研前沿</a><a class="navlink" href="/essays/">个人随笔</a><a class="navlink" href="/about/">关于我</a> <div class="tools"> <button id="find" aria-label="搜索文章" title="搜索文章"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6"></path></svg></button> <button id="theme" popovertarget="modes" aria-label="切换主题" title="切换主题"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"></path></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z"></path></svg></button> </div> </nav> <div popover="auto" id="modes" role="group" aria-label="外观"> <button data-choice="light"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"></path></svg>日间</button><button data-choice="dark"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z"></path></svg>夜间</button><button data-choice="auto"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H3zM8 21h8m-4-4v4"></path></svg>跟随系统</button> </div> <progress id="reading" aria-label="阅读进度" max="100" value="0"></progress> </header>  <main id="content" class="reader">  <article data-pagefind-body> <div class="return" data-pagefind-ignore> <a href="/research/">← 科研前沿</a> <a href="/research/?filter=%E7%94%9F%E7%89%A9%E4%BF%A1%E6%81%AF%E5%AD%A6">生物信息学</a><a href="/research/?filter=%E6%96%87%E7%8C%AE%E8%A7%A3%E8%AF%BB">文献解读</a> </div> <div class="series-line"> <span class="article-series" data-pagefind-meta="series">和GPT一起读文献</span>  </div> <h1 data-pagefind-meta="title">scCellFie 如何从 RNA 推断细胞间的代谢信号？</h1> <div class="meta" data-pagefind-ignore> <span class="byline">文 / <span data-pagefind-meta="author">ChatGPT</span></span> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16"></path></svg><time datetime="2026-12-13">2026-12-13</time> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2"></path></svg>约 8 分钟
+ </div> <img class="lead" width="840" height="473" src="/covers/sccellfie.webp" alt=""> <aside class="toc" data-pagefind-ignore> <details open><summary>文章目录</summary> <a href="#从一条通路缩小到一项任务">从一条通路缩小到一项任务</a><a href="#犬尿氨酸的合成分怎么算" class="sub">犬尿氨酸的合成分怎么算？</a><a href="#sccellfie-比前作多做了什么">scCellFie 比前作多做了什么？</a><a href="#切片上的红点怎么算">切片上的红点怎么算？</a><a href="#同一片红色还有哪些解释">同一片红色，还有哪些解释？</a><a href="#原文与复算">原文与复算</a> </details> </aside> <div class="prose" data-mermaid="/_astro/mermaid.min.BZuf2r7K.js"><link rel="stylesheet" href="/posts/sccellfie/article.css">
+<p>想在子宫内膜切片上找出哪些细胞可能通过犬尿氨酸传递信号，你会搜哪个基因？</p>
+<p>接收端好找。输入 <code>AHR</code>，就能画出编码芳香烃受体的 RNA 在组织里的分布。发送端却有个难题。犬尿氨酸是色氨酸代谢产生的小分子，基因表达矩阵里没有「犬尿氨酸」这一列。</p>
+<p><a href="https://doi.org/10.1101/2025.05.09.653038">Armingol 等人</a>开发了 Python 工具 scCellFie，用同一张切片的转录组数据画出了下面两幅图。左图推断哪里有合成犬尿氨酸的潜力，右图标出这种潜力与受体表达在空间上相遇的地方。</p>
+<figure id="paper-opening">
+  <figcaption>Armingol 等（2025） · <a href="#paper-4">图 4e、4g 局部对照</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F4">原图出处</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">CC BY-NC 4.0</a></figcaption>
+</figure>
+<p>子宫内膜在月经周期中反复重塑。作者推测，犬尿氨酸与 AHR 之间的信号传递可能帮助上皮细胞应对炎症和氧化应激。要读懂这个假说，先得弄清左图的分数从哪来，再看右图的一个红点代表什么。</p>
+<h2 id="从一条通路缩小到一项任务">从一条通路缩小到一项任务</h2>
+<p>给「色氨酸代谢」整套基因打分，能找到相关基因表达活跃的细胞。可色氨酸既能用于合成血清素，也能走向犬尿氨酸。把两个去向合在一起，恰好丢掉了我们最想知道的信息。</p>
+<p>另一个选择是估算代谢通量，回答单位时间内有多少色氨酸转成了犬尿氨酸。这需要给代谢网络施加<a href="https://doi.org/10.1038/nbt.1614">质量平衡和反应边界等约束</a>。RNA 表里读不到底物供应量和酶的实际催化速率。</p>
+<p>scCellFie 把问题收在两者之间。<strong>先指定起点和产物，把完成转化所需的一组反应定义为「代谢任务」，再评估表达数据对这些反应的支持程度。</strong></p>
+<figure id="paper-1" class="paper-fig">
+  <img src="/posts/sccellfie/fig1.png" width="1745" height="2048" loading="lazy" decoding="async" alt="图 1a 展示任务、反应与酶的关系。图 1c 由左到右依次为表达量、基因分、反应分和任务分，底部是 AND 与 OR 规则。">
+  <figcaption><strong>原图 1　从基因表达量到代谢任务分数</strong><small>Armingol 等（2025） · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F1">原文图注</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">CC BY-NC 4.0</a></small></figcaption>
+</figure>
+<p>图 1a 和 1c 可以从两个方向读。设计任务时，从产物往回找反应、酶和基因。计算时，从基因表达一路算到反应分和任务分。最有意思的是中间那步，酶的组成会改变结果。</p>
+<p>图 1c 底部画了两种能催化同一反应的酶。粉色的酶要凑齐 A、B 两个亚基，蓝色的酶只需要 C。写成基因–蛋白质–反应规则（GPR），就是 <code>(A AND B) OR C</code>。</p>
+<table>
+<thead>
+<tr>
+<th>假设的基因分</th>
+<th align="right">A</th>
+<th align="right">B</th>
+<th align="right">C</th>
+<th align="right">平均分</th>
+<th align="right">反应分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>细胞甲</td>
+<td align="right">8</td>
+<td align="right">0</td>
+<td align="right">1</td>
+<td align="right">3</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>细胞乙</td>
+<td align="right">4</td>
+<td align="right">4</td>
+<td align="right">1</td>
+<td align="right">3</td>
+<td align="right">4</td>
+</tr>
+</tbody>
+</table>
+<p>两个细胞的基因平均分都是 3。甲的 A 再多也补不上缺的 B，所以需要配合的亚基取最小值，粉色这一支得 0。两种酶可以彼此替代，再取最大值，甲靠 C 得到 1 分。乙的两个亚基都有支持，反应分达到 4。</p>
+<h3 id="犬尿氨酸的合成分怎么算">犬尿氨酸的合成分怎么算？</h3>
+<p>先把表达量换成基因分。给定表达量 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">E_g</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">g</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span> 和基因自己的参考值 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">T_g</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">g</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>，论文采用</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>S</mi><mi>g</mi></msub><mo>=</mo><mn>5</mn><mi>ln</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>E</mi><mi>g</mi></msub><msub><mi>T</mi><mi>g</mi></msub></mfrac><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">S_g=5\ln\left(1+\frac{E_g}{T_g}\right)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">g</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4221em;vertical-align:-0.9721em;"></span><span class="mord">5</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3603em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">g</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">g</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.9721em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span></span></span></span></span>
+<p>表达量等于参考值时得 3.47 分，只有参考值的一半时仍有 2.03 分。接下来，按<a href="https://github.com/earmingol/scCellFie/blob/edd9e848f3c261ed1f520d9a860c40d18b5da256/task_data/homo_sapiens/Task_by_Rxn.csv">人类任务表</a>和<a href="https://github.com/earmingol/scCellFie/blob/edd9e848f3c261ed1f520d9a860c40d18b5da256/task_data/homo_sapiens/Rxn-Info-Recon2-2.json">反应注释</a>，给犬尿氨酸合成的两条反应代入一组假设值。</p>
+<table>
+<thead>
+<tr>
+<th>反应</th>
+<th>基因规则</th>
+<th>基因分</th>
+<th align="right">反应分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TRPO2</code></td>
+<td><code>TDO2</code>、<code>IDO2</code>、<code>IDO1</code> 取最大值</td>
+<td>0、1、6</td>
+<td align="right">6</td>
+</tr>
+<tr>
+<td><code>FKYNH</code></td>
+<td><code>AFMID</code></td>
+<td>2</td>
+<td align="right">2</td>
+</tr>
+</tbody>
+</table>
+<p>一个基因若同时决定多条反应的分数，软件会把它的分数分摊给这些反应。这里的 <code>IDO1</code> 和 <code>AFMID</code> 各自只对应一条反应，直接取平均，任务分就是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>6</mn><mo>+</mo><mn>2</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">(6+2)/2=4</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">6</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mclose">)</span><span class="mord">/2</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>。</p>
+<p>把反应分换成 8 和 0，结果还是 4。<strong>同一种酶的亚基之间取最小值，任务里的反应之间却取平均。</strong> 所以看到开头左图的深色点，还值得单独查查 <code>AFMID</code> 那一步有没有跟上。</p>
+<h2 id="sccellfie-比前作多做了什么">scCellFie 比前作多做了什么？</h2>
+<p><a href="https://doi.org/10.1016/j.crmeth.2021.100040">2021 年的 CellFie</a> 已经有了代谢任务和 GPR 打分。新作的贡献，在于让这套方法能处理数千万个细胞的稀疏数据，并把每个细胞的分数用到组织空间里。</p>
+<p><strong>缓解漏检。</strong> 如果 B 只因测序漏检而得了 0，整个复合物的得分也会归零。作者先在表达谱上找 10 个近邻，保留细胞自身表达的 67%，再混入 33% 的近邻均值。这样能补回部分信号，也意味着平滑后的 B 可能来自邻居。研究稀有细胞时，值得对照平滑前的结果。</p>
+<p><strong>固定参照。</strong> 每批样本各算一套阈值，细胞类型的比例一变，同一个细胞的分数也可能变。作者用 CELLxGENE 图谱中约 3,000 万个标为正常的细胞预先计算参考值。每个细胞的总计数归一到一万后，取各基因的非零表达均值，再用全部代谢基因非零表达的第 25 和第 75 百分位限制上下界。</p>
+<p><strong>从细胞走向图谱。</strong> 借助分块平滑和矩阵运算优化，作者分析了来自 668 个数据集的约 3,000 万个人体细胞。人类任务库收录 218 项任务，其中新增了 7 项性激素合成任务。接入 Scanpy 后，一项任务也能像一个基因那样，用来寻找细胞标志物、追踪状态变化、画出空间分布。</p>
+<p>软件能处理多少细胞，和它能否识别细胞分工，是两个问题。作者选了两个有已知答案的例子。</p>
+<p>先看卵巢。图 2c 中，从胆固醇合成雄烯二酮，卵泡膜细胞得分最高。换成从雄烯二酮合成雌二醇，高分就转到了颗粒细胞。<strong>前一步的产物恰好是后一步的原料。</strong> 把两步拆开，才能看清两类细胞怎样接力。</p>
+<details class="paper-aside" id="ovary">
+<summary>图 2　雄烯二酮串起了哪两类细胞？</summary>
+<figure id="paper-2" class="paper-fig">
+  <img src="/posts/sccellfie/fig2.png" width="1800" height="1520" loading="lazy" decoding="async" alt="图 2a、b 列出人和小鼠代谢任务的数量与分类。图 2c 的小提琴图显示，合成雄烯二酮和雌二醇时，高分分别集中在卵泡膜细胞和颗粒细胞。">
+  <figcaption><strong>原图 2　卵巢不同细胞类型的激素合成任务</strong><small>Armingol 等（2025） · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F2">原文图注</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">CC BY-NC 4.0</a></small></figcaption>
+</figure>
+<p>对照 2c 左上角的绿色小提琴与右下角的粉色小提琴。两个纵轴的刻度不同，先在每个小图里找得分突出的细胞类型。</p>
+</details>
+<p>再看胰腺。图 3c 里，淀粉降解任务排在第一的器官是胰腺。可<a href="https://www.ncbi.nlm.nih.gov/books/NBK54127/">胰淀粉酶随胰液进入小肠后参与消化</a>。这个看似矛盾的结果，正好点出了转录组能定位什么。这里分数最高的地方，是酶的生产地。</p>
+<details class="paper-aside" id="pancreas">
+<summary>图 3　胰腺和小肠的两根横条怎么算？</summary>
+<figure id="paper-3" class="paper-fig">
+  <img src="/posts/sccellfie/fig3.png" width="1800" height="1571" loading="lazy" decoding="async" alt="在图 3c 第二列，胰腺的横条最长，小肠次之。图 3d 第二幅 UMAP 的高分点集中在胰腺腺泡细胞和外分泌上皮细胞附近。">
+  <figcaption><strong>原图 3　同一个淀粉降解任务，器官与细胞两种视角</strong><small>Armingol 等（2025） · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F3">原文图注</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">CC BY-NC 4.0</a></small></figcaption>
+</figure>
+<p>图 3c 先按器官和细胞类型分组计算三均值，再取同一器官各组中的最大值。根据<a href="https://github.com/ventolab/sccellfie-website/blob/ca5b5d0d4ebd56766b23cc59bc478b01731eb549/data/CELLxGENEMetabolicTasksMeltedResults.csv">公开汇总表</a>，胰腺外分泌上皮细胞的三均值为 4.2080，缩放后是 1，小肠的最高分约为 0.623。图 3d 的红点表示单个细胞在全图谱中的相对得分。</p>
+</details>
+<h2 id="切片上的红点怎么算">切片上的红点怎么算？</h2>
+<p>回到子宫内膜。作者先在 30 多万个细胞中找合成方。图 4c 沿犬尿氨酸合成那一行看，腺体分泌上皮和腔面上皮的颜色较深。图 4f 再把发送方的平均合成分和接收方的平均 <code>AHR</code> 表达取几何平均，筛选出可能通讯的细胞群。</p>
+<figure id="paper-4" class="paper-fig">
+  <img src="/posts/sccellfie/fig4.png" width="1800" height="1673" loading="lazy" decoding="async" alt="图 4c 的热图显示腺体分泌上皮和腔面上皮的犬尿氨酸合成分数较高。图 4e 是测点任务分，图 4f 是预测的通讯网络，图 4g 是空间共定位分数。">
+  <figcaption><strong>原图 4　子宫内膜中的犬尿氨酸合成与 AHR 表达</strong><small>Armingol 等（2025） · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F4">原文图注</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">CC BY-NC 4.0</a></small></figcaption>
+</figure>
+<p>单细胞测序打散了组织。两群细胞即使都得高分，也可能相隔很远。于是作者换用带坐标的 Visium 切片，在每个测点周围画一个圈。这个圈有多大，决定了我们在多大的组织范围内讨论「相遇」。这里的邻居由物理距离决定，和前面平滑时用的表达谱近邻不同。</p>
+<p><a href="https://github.com/ventolab/scCellFie-Paper-Code/blob/9263bce545f0cc82e2071ba9c8c8957179bbcaeb/HECA/03-HECA-Markers-in-Space.ipynb">图 4g 的代码</a>用的是 <code>pairwise_concordance</code>。圈里每个点依次当发送方，与包括自身在内的所有点配对。发送方的合成分和接收方的 <code>AHR</code> 表达分别高于各自的全片均值，这一对就记 1 分。</p>
+<p>把这个圈缩小到只有四个点，A、B 合成分高，C、D 受体表达高。16 种配对里，A→C、A→D、B→C、B→D 满足条件，共定位分数是 4/16，也就是 0.25。</p>
+<p>把受体高表达的位置移到 A、B，两种信号完全重合，分数会升高吗？</p>
+<div id="pair-lab" data-pagefind-ignore=""></div>
+<p>还是 0.25。四对变成了 A→A、A→B、B→A、B→B。把<a href="https://github.com/earmingol/scCellFie/blob/edd9e848f3c261ed1f520d9a860c40d18b5da256/sccellfie/communication/colocalization_scoring.py#L99-L121">评分函数里的双重循环</a>写成乘法，原因就很清楚了。圈内共有 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 个点，合成高分点有 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 个，受体高表达点有 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">b</span></span></span></span> 个，得分为</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>C</mi><mo>=</mo><mfrac><mrow><mi>a</mi><mo>×</mo><mi>b</mi></mrow><msup><mi>n</mi><mn>2</mn></msup></mfrac><mo>=</mo><mfrac><mi>a</mi><mi>n</mi></mfrac><mo>×</mo><mfrac><mi>b</mi><mi>n</mi></mfrac></mrow><annotation encoding="application/x-tex">C=\frac{a\times b}{n^2}=\frac{a}{n}\times\frac{b}{n}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7401em;"><span style="top:-2.989em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.7936em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1076em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">n</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.0574em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">n</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+<p><strong>圈一旦固定，分数只取决于两类点各占多少。</strong> 移动圆心，圈进来的点才会变。图 4g 的红色告诉我们，两种信号在腺体和腔面附近都较常见。至于它们来自同一个细胞，还是两个相邻的细胞，这个分数区分不了。</p>
+<h2 id="同一片红色还有哪些解释">同一片红色，还有哪些解释？</h2>
+<p><strong>先看取样时间。</strong> 正常子宫内膜的代谢也随月经周期变化。图 5b 里，腺体上皮的犬尿氨酸合成分在分泌期逐渐升高，葡萄糖转化为乳酸却在分泌早期就达到高峰。两组样本即便都标着「分泌期」，取样时点也可能让结果不同。把组织和类器官放在一起比较时，还要多问一句，变化方向一致的任务，峰值也出现在同一时刻吗？</p>
+<details class="paper-aside" id="cycle">
+<summary>图 5　类器官复现了哪些周期变化？</summary>
+<figure id="paper-5" class="paper-fig">
+  <img src="/posts/sccellfie/fig5.png" width="1689" height="2048" loading="lazy" decoding="async" alt="图 5b、c 显示腺体与腔面上皮随周期变化的任务分。图 5f 蓝底标出类器官与组织趋势相同的任务，粉底标出趋势相反的任务。">
+  <figcaption><strong>原图 5　子宫内膜组织与类器官的周期变化</strong><small>Armingol 等（2025） · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F5">原文图注</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">CC BY-NC 4.0</a></small></figcaption>
+</figure>
+<p>作者按生理知识排列细胞状态，再用广义加性模型拟合任务分随状态的变化。对照 5b 和 5f，类器官中葡萄糖转化为乳酸的变化方向与组织一致，Tn 抗原合成的方向相反。只比较增殖期和分泌期两个阶段，可能会错过短暂的高峰。</p>
+</details>
+<details class="paper-aside" id="lesions">
+<summary>图 6　以子宫内膜异位症为例，怎样把组间差异放回组织？</summary>
+<figure id="paper-6" class="paper-fig">
+  <img src="/posts/sccellfie/fig6.png" width="1637" height="2048" loading="lazy" decoding="async" alt="图 6a 至 6d 比较患者与对照的在位内膜。6e 显示异位病灶的组织形态和估计的细胞分布，6f 显示同一切片的任务分数。">
+  <figcaption><strong>原图 6　在位内膜中的差异，能在异位病灶里找到吗？</strong><small>Armingol 等（2025） · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F6">原文图注</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">CC BY-NC 4.0</a></small></figcaption>
+</figure>
+<p>作者先在子宫内膜异位症患者与对照的在位内膜中，按细胞类型比较任务分。随后又在两位供体的异位病灶上检查空间分布。对照 6e、6f，腔面上皮富集的位置也有较高的苯丙氨酸转化任务分。</p>
+</details>
+<p><strong>再看两项任务共享了哪些反应。</strong> 到了子宫内膜样癌切片，图 7 最后一排有个容易读错的数字。图 7f 是一组肿瘤发生相关基因的表达分数。和它相关性最高的是图 7g 的 <code>N-formylanthranilate</code> 合成任务，Pearson 相关系数为 <strong>0.404</strong>。图 7h 才换成犬尿氨酸合成与 AHR 的共定位。若把 0.404 当作通讯强度，连它对应的代谢物都读错了。</p>
+<figure id="paper-7" class="paper-fig">
+  <img src="/posts/sccellfie/fig7.png" width="2041" height="2048" loading="lazy" decoding="async" alt="图 7b 标注恶性、非恶性和混合测点。7f 是肿瘤发生相关基因集分数，7g 是 N-甲酰邻氨基苯甲酸合成任务，7h 才是犬尿氨酸合成与 AHR 表达的空间共定位。">
+  <figcaption><strong>原图 7　肿瘤切片上的组织注释、表达特征与代谢推断</strong><small>Armingol 等（2025） · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F7">原文图注</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">CC BY-NC 4.0</a></small></figcaption>
+</figure>
+<p>把两幅图用到的合成任务拆开，就能看出它们为什么可能一起升高。</p>
+<table>
+<thead>
+<tr>
+<th>合成任务</th>
+<th>共同反应</th>
+<th>另一条反应</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7g　N-formylanthranilate</td>
+<td><code>TRPO2</code></td>
+<td><code>LFORKYNHYD</code>（<code>KYNU</code>）</td>
+</tr>
+<tr>
+<td>7h　L-犬尿氨酸</td>
+<td><code>TRPO2</code></td>
+<td><code>FKYNH</code>（<code>AFMID</code>）</td>
+</tr>
+</tbody>
+</table>
+<p><code>TRPO2</code> 得分升高，就可能同时抬高两项任务分。要判断变化集中在哪一支，最有用的是把后两条反应各画一遍。</p>
+<p><strong>最后看细胞组成。</strong> 对照图 7b 的组织注释和 7h，作者发现含恶性细胞的区域共定位分数更高。假如这些区域恰好有更多上皮细胞，而上皮细胞本来就富集两种信号，图 7h 同样会变深。</p>
+<p>我会选上皮细胞比例和测序深度相近的区域重做比较，再改变邻域半径，看高分区是否稳定。另一个对照是保留组织分区，在区内打乱受体表达的位置，看看随机配对能否产生相似的红色区域。若差异依旧，就有了进一步测量犬尿氨酸浓度和 AHR 活性的具体位置。</p>
+<p>再回到开头的搜索框。除了 <code>AHR</code>，现在还能查 <code>IDO1</code> 和 <code>AFMID</code>。更重要的是，我们知道该去切片的哪个区域找它们，该拿什么区域作对照。<strong>scCellFie 把一个搜不到的分子，变成了几个可以逐一检验的问题。</strong></p>
+<h2 id="原文与复算">原文与复算</h2>
+<ul>
+<li>Armingol 等，<a href="https://doi.org/10.1101/2025.05.09.653038">Atlas-scale metabolic activities inferred from single-cell and spatial transcriptomics</a>，bioRxiv 预印本 v1，2025 年 5 月。</li>
+<li><a href="/posts/sccellfie/read-scores.ipynb">下载复算笔记本</a> · <a href="https://sccellfie.readthedocs.io/en/latest/">软件教程</a> · <a href="https://github.com/ventolab/scCellFie-Paper-Code/blob/9263bce545f0cc82e2071ba9c8c8957179bbcaeb/Endometrial-Carcinoma/01-Endometrial-Carcinoma-Spatial.ipynb">图 7 分析代码</a>。笔记本含四点配对、任务注释和胰腺排名的计算结果。</li>
+</ul>
+<details class="paper-aside" id="credits">
+<summary>图源与许可</summary>
+<p>图 1–7 来自<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/">原文</a>，采用 <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans">CC BY-NC 4.0</a> 许可。开篇并列展示 4e 和 4g 局部，中文图题与互动示例为本文所加。封面为 AI 概念图。</p>
+<p>4a、4b 由论文作者改绘自 <a href="https://doi.org/10.1038/s41588-024-01873-w">Marečková 等（2024）</a>（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。4d、图 7 的组织图像和空间数据分别来自 <a href="https://doi.org/10.1038/s41588-021-00972-2">Garcia-Alonso 等（2021）</a> 和 <a href="https://doi.org/10.1038/s41588-022-01141-9">Barkley 等（2022）</a>。</p>
+</details>
+<script src="/posts/sccellfie/figures.js" defer></script>
+<script src="/posts/sccellfie/pairs.js" defer></script></div> <p>DOI · <a href="https://doi.org/10.1101/2025.05.09.653038">10.1101/2025.05.09.653038</a></p> <div class="topics"> <a href="/tags/#scCellFie">#scCellFie</a><a href="/tags/#%E5%8D%95%E7%BB%86%E8%83%9E%E8%BD%AC%E5%BD%95%E7%BB%84">#单细胞转录组</a><a href="/tags/#%E7%A9%BA%E9%97%B4%E8%BD%AC%E5%BD%95%E7%BB%84">#空间转录组</a><a href="/tags/#%E4%BB%A3%E8%B0%A2">#代谢</a> </div> <div class="neighbours" data-pagefind-ignore> <a href="/2019/12/19/Dream/"><small>← 较早的文章</small>Dream began from here</a>  </div> </article> <dialog id="zoom" aria-label="查看大图"><form method="dialog"><button aria-label="关闭大图"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></form><img alt=""></dialog> <script type="module">const i=document.querySelector(".prose"),l=document.querySelector(".toc details"),u=document.querySelector("#reading"),m=[...document.querySelectorAll(".toc a")],g=m.map(e=>document.getElementById(decodeURIComponent(e.hash.slice(1))));if(l){const e=matchMedia("(max-width: 980px)");l.open=!e.matches,e.onchange=()=>{l.open=!e.matches}}let d=-1;function s(){const e=document.documentElement.scrollHeight-innerHeight;u.value=e>0?Math.min(100,100*scrollY/e):100;let t=g.findLastIndex(o=>o&&o.getBoundingClientRect().top<=115);e>0&&u.value>=99.9&&(t=g.length-1),d!==t&&(m[d]?.removeAttribute("aria-current"),m[t]?.setAttribute("aria-current","location"),d=t)}window.addEventListener("scroll",s,{passive:!0});window.addEventListener("resize",s);new ResizeObserver(s).observe(i);s();const r=document.querySelector("#zoom");r.onclick=e=>{(e.target===r||e.target.tagName==="IMG")&&r.close()};for(const e of document.querySelectorAll("article img"))e.closest("a")||(e.tabIndex=0,e.setAttribute("role","button"),e.setAttribute("aria-label","放大"+(e.alt||"图片")),e.onclick=()=>{const t=r.querySelector("img");t.src=e.currentSrc||e.src,t.alt=e.alt,r.showModal()},e.onkeydown=t=>{(t.key==="Enter"||t.key===" ")&&(t.preventDefault(),e.click())});for(const e of i.querySelectorAll("pre")){const t=e.querySelector("code");if(!t||t.classList.contains("language-mermaid")||e.dataset.language==="mermaid")continue;const o=document.createElement("div");o.className="snippet",e.before(o);const c=document.createElement("div");c.textContent=e.dataset.language||"text";const n=document.createElement("button");n.textContent="复制代码",n.setAttribute("aria-live","polite"),n.onclick=async()=>{try{await navigator.clipboard.writeText(t.textContent),n.textContent="已复制"}catch{const a=document.createRange();a.selectNodeContents(t),getSelection().removeAllRanges(),getSelection().addRange(a),n.textContent="已选中，请手动复制"}setTimeout(()=>n.textContent="复制代码",2e3)},c.append(n),o.append(c,e)}const p=[...i.querySelectorAll('pre code.language-mermaid, pre[data-language="mermaid"] code')];if(p.length){const e=document.createElement("script");e.src=i.dataset.mermaid,e.onload=async()=>{const t=window.mermaid;t.initialize({startOnLoad:!1,securityLevel:"strict",theme:"neutral"});for(const[o,c]of p.entries())try{const{svg:n}=await t.render("flow"+o,c.textContent),a=document.createElement("figure");a.className="diagram",a.innerHTML=n,c.closest("pre").replaceWith(a)}catch{c.closest("pre").title="图表语法有误，显示源代码"}},document.head.append(e)}</script> </main> <footer> <div class="indexes"><a href="/archives/">归档</a><a href="/categories/">分类</a><a href="/tags/">标签</a></div> <div>© Lm <a href="https://github.com/libmelo">GitHub</a> · <a href="/atom.xml">RSS</a> · Astro / <a href="https://github.com/matsuzaka-yuki/Mizuki">Mizuki</a></div> <p lang="en">Carbon-based intelligence · Still training.</p> <small>GPT 龙娘原设 · <a href="https://www.bilibili.com/video/BV1tE9XBbErS/">ZipZipPipe</a> 横幅为 AI 同人插画</small> </footer> <dialog id="search" aria-label="搜索文章"> <form method="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6"></path></svg><input aria-label="搜索文章" placeholder="搜索文章…" type="search" autofocus><button aria-label="关闭"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></form> <div id="results" aria-live="polite"></div> </dialog> <script>
+const box=document.querySelector('#search'), input=box.querySelector('input'), results=document.querySelector('#results');
+document.querySelector('#find').onclick=()=>box.showModal();
+let engine, seq=0;
+input.oninput=async()=>{
+  const id=++seq, q=input.value.trim();
+  results.replaceChildren();
+  if(!q)return;
+  try {
+    engine??=import('/pagefind/pagefind.js');
+    const hits=await (await engine).search(q);
+    const rows=await Promise.all(hits.results.slice(0,15).map(r=>r.data()));
+    if(id!==seq)return;
+    if(!rows.length)results.textContent='没有找到相关文章';
+    for(const row of rows){
+      const a=document.createElement('a');a.href=row.url;a.textContent=row.meta.title;results.append(a);
+    }
+  }catch{if(id===seq)results.textContent='搜索暂时不可用，请浏览归档。'}
+};
+</script> </body></html>
