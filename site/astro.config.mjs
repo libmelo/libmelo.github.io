@@ -6,7 +6,7 @@ import katex from 'rehype-katex';
 
 export default defineConfig({
   site: 'https://libmelo.github.io',
-  integrations: [sitemap()],
+  integrations: [sitemap({filter: url => !/\/404(?:\.html|\/)?$/.test(new URL(url).pathname)})],
   markdown: {
     processor: unified({
       remarkPlugins: [math],

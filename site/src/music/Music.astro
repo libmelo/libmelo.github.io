@@ -1,0 +1,73 @@
+---
+import Glyph from './Glyph.astro';
+import { tracks } from './tracks.js';
+import './player.css';
+const clock = (s) => [Math.floor(s/60), s%60].map(n=>String(n).padStart(2,'0')).join(':');
+---
+<aside id="music" transition:persist="music" data-pagefind-ignore data-tracks={JSON.stringify(tracks)}
+  aria-label="音乐播放器" data-skin="vinyl" hidden>
+  <audio preload="none"></audio>
+  <button class="mu-open" type="button" data-act="open" aria-expanded="false" aria-controls="mu-panel" aria-label="展开音乐播放器">
+    <Glyph name="note" size={17}/>
+  </button>
+  <section id="mu-panel" aria-label="播放控制" hidden>
+    <div class="mu-top">
+      <div role="group" class="mu-skins" aria-label="播放器样式">
+        <button type="button" data-style="vinyl"><Glyph name="disc" size={15}/><span>黑胶</span></button>
+        <button type="button" data-style="mini"><Glyph name="mini" size={16}/><span>迷你</span></button>
+      </div>
+      <button type="button" data-act="fold" title="收起播放器" aria-label="收起播放器"><Glyph name="fold" size={18}/></button>
+    </div>
+    <div class="mu-info">
+      <div class="mu-deck" aria-hidden="true">
+        <span class="mu-record"><i></i></span>
+        <svg class="mu-arm" viewBox="0 0 56 104">
+          <defs><linearGradient id="mu-chrome"><stop stop-color="#9b825f"/><stop offset=".46" stop-color="#fff9ea"/><stop offset="1" stop-color="#c3a17b"/></linearGradient></defs>
+          <path d="M43 15V59Q43 66 39 70L22 85" stroke="#5a4c4275" stroke-width="6.5" fill="none"/>
+          <path d="M43 15V59Q43 66 39 70L22 85" stroke="url(#mu-chrome)" stroke-width="4" fill="none"/>
+          <circle cx="43" cy="15" r="11" fill="url(#mu-chrome)" stroke="#fff2d1"/>
+          <circle cx="43" cy="15" r="7" fill="#38445d"/>
+          <circle cx="43" cy="15" r="4" fill="url(#mu-chrome)"/>
+          <g transform="translate(22,84) rotate(50)">
+            <rect x="-6" y="-7" width="12" height="22" rx="3" fill="#22324b" stroke="#d7d9da"/>
+            <rect x="-4.5" y="7" width="9" height="5" rx="1" fill="#f2c489"/>
+          </g>
+        </svg>
+      </div>
+      <span class="mu-jacket" aria-hidden="true"></span>
+      <div class="mu-caption" aria-live="polite" aria-atomic="true"><strong data-track></strong><small data-sub></small></div>
+      <span class="mu-bars" aria-hidden="true">{[2,5,3,6,2].map(n=><i style={'--bar-h:'+n*3+'px'}></i>)}</span>
+    </div>
+    <div class="mu-body">
+      <button type="button" class="mu-line" data-act="verse" aria-controls="mu-verses" title="显示同步歌词"></button>
+      <div id="mu-verses" role="group" aria-label="同步歌词，点击跳到对应时间" hidden></div>
+      <div id="mu-list" role="group" aria-label="播放列表" hidden>
+        {tracks.map((track,i)=><button type="button" data-pick={i}>
+          <span>{String(i+1).padStart(2,'0')}</span><Glyph name="note" size={16}/>
+          <strong>{track.title}</strong><small>{clock(track.duration)}</small>
+        </button>)}
+      </div>
+      <div class="mu-seek">
+        <span data-now>00:00</span>
+        <input aria-label="播放进度" type="range" min="0" max="1" step=".1" value="0"/>
+        <span data-total></span>
+      </div>
+      <div class="mu-controls">
+        <button type="button" data-act="mode" aria-label="列表循环"><Glyph name="repeat"/><Glyph name="shuffle"/><span>1</span></button>
+        <button type="button" data-act="previous" aria-label="上一首" title="上一首"><Glyph name="previous" size={20}/></button>
+        <button type="button" data-act="play" class="mu-play" aria-label="播放"><Glyph name="play" size={21}/><Glyph name="pause" size={21}/></button>
+        <button type="button" data-act="next" aria-label="下一首" title="下一首"><Glyph name="next" size={20}/></button>
+        <button type="button" data-act="list" title="播放列表" aria-label="播放列表" aria-expanded="false" aria-controls="mu-list"><Glyph name="queue" size={20}/></button>
+      </div>
+      <div class="mu-tail">
+        <button type="button" data-act="mute" aria-label="静音"><Glyph name="volume" size={17}/><Glyph name="muted" size={17}/></button>
+        <input aria-label="音量" type="range" min="0" max="100" step="1" value="40"/>
+        <button type="button" data-act="verse" aria-controls="mu-verses" aria-expanded="false">歌词</button>
+      </div>
+      <div role="status" class="mu-notice" hidden></div>
+    </div>
+  </section>
+</aside>
+<script>
+  import './player.js';
+</script>

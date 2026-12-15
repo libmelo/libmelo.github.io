@@ -1,24 +1,14 @@
-export const title = '碳基小模型的训练日志';
+const title = '碳基小模型的训练日志';
 const essays = {url:'/essays/', name:'个人随笔', description:'日常见闻、兴趣与随想', image:'/sections/essays.webp', alt:'白龙娘在夕阳下写日记'};
-export const sections = [
+const sections = [
   {url:'/tech/', name:'技术笔记', description:'编程语言、机器学习与开发实践', image:'/sections/tech.webp', alt:'白龙娘在海边的书桌前写代码'},
   {url:'/research/', name:'科研前沿', description:'生物信息学、组学分析与论文解读', image:'/sections/research.webp', alt:'白龙娘在显微镜旁阅读论文'},
   essays
 ];
-export const acg = {
+const acg = {
   url:essays.url+'acg/', name:'ACG', parent:essays,
   description:'关于动画、漫画和游戏的随笔', image:'/sections/acg.webp', alt:'白龙娘在海边的暮色里玩掌机'
 };
-
-export function categoryUrl(section,category) {
-  return category===acg.name ? acg.url : section.url+'?filter='+encodeURIComponent(category);
-}
-
-export function categoriesIn(section) {
-  const names=new Set(posts.filter(p=>p.section===section).flatMap(p=>p.categories));
-  if(section===essays) names.add(acg.name);
-  return [...names].map(name=>({name,url:categoryUrl(section,name)}));
-}
 
 export const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 
@@ -56,7 +46,58 @@ function makePost(m) {
   };
 }
 
-export const posts = Object.values(import.meta.glob('../../source/_posts/*.md', {eager:true}))
+const posts = Object.values(import.meta.glob('../../source/_posts/*.md', {eager:true}))
   .filter(m => import.meta.env.DEV || !m.frontmatter.draft)
   .map(makePost)
   .sort((a,b)=>b.published.localeCompare(a.published) || a.url.localeCompare(b.url));
+
+const translations = import.meta.glob('../../source/_translations/*/*.md', {eager:true});
+const words = {
+  '技术笔记':'Tech Notes','科研前沿':'Research','个人随笔':'Essays',
+  '开发工具':'Dev Tools','编程语言':'Languages','机器学习':'Machine Learning','游戏开发':'Game Development',
+  '生物信息学':'Bioinformatics','文献解读':'Paper Reviews','微生物学':'Microbiology','组学分析':'Omics',
+  '日常':'Life','代谢':'Metabolism','单细胞转录组':'Single-cell RNA-seq','空间转录组':'Spatial transcriptomics'
+};
+const images = {
+  '/tech/':['Programming, machine learning and development tools','The white dragon girl writing code by the sea'],
+  '/research/':['Bioinformatics, omics and notes on research papers','The white dragon girl at a microscope'],
+  '/essays/':['Everyday life, personal reflections and favorite stories','The white dragon girl writing in a journal at sunset'],
+  '/essays/acg/':['Anime, comics and games','The white dragon girl playing a handheld game at dusk']
+};
+
+function edition(lang) {
+  const zh=lang==='zh', base=zh?'/zh/':'/';
+  const local=url=>base+url.slice(1);
+  const term=key=>zh?key:(words[key] || key);
+  function section(s) {
+    const [description,alt]=images[s.url];
+    return {...s,url:local(s.url),name:term(s.name),...(!zh && {description,alt})};
+  }
+  const menu=sections.map(section);
+  const personal=menu[sections.indexOf(essays)];
+  const games={...section(acg),parent:personal};
+  const all=posts.map(p=>{
+    const file=p.url.split('/').at(-2)+'.md';
+    const m=translations['../../source/_translations/'+lang+'/'+file];
+    const metadata=m?.frontmatter;
+    const content=m && (import.meta.env.DEV || !metadata.draft) ? {
+      title:metadata.title, excerpt:metadata.description || m.rawContent().trim().split('\n')[0],
+      series:metadata.series || p.series, text:m.rawContent().trim(), Content:m.Content,
+      headings:m.getHeadings().filter(h=>h.depth===2 || h.depth===3)
+    } : {};
+    return {...p,...content,url:local(p.url),section:menu[sections.indexOf(p.section)],
+      categories:p.categories.map(term),tags:p.tags.map(term)};
+  });
+  function categoryUrl(s,c) {
+    return c===games.name ? games.url : s.url+'?filter='+encodeURIComponent(c);
+  }
+  function categoriesIn(s) {
+    const names=new Set(all.filter(p=>p.section===s).flatMap(p=>p.categories));
+    if(s===personal) names.add(games.name);
+    return [...names].map(name=>({name,url:categoryUrl(s,name)}));
+  }
+  return {lang,base,zh,term,sections:menu,acg:games,posts:all,categoryUrl,categoriesIn,
+    title:zh?title:'A Small Carbon-Based Model’s Training Log'};
+}
+export const editions={en:edition('en'),zh:edition('zh')};
+export const ui = lang => (en,zh) => lang==='zh' ? zh : en;

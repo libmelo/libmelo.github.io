@@ -2,8 +2,10 @@
 import Icon from './Icon.astro';
 import 'katex/dist/katex.min.css';
 import mermaidFile from 'mermaid/dist/mermaid.min.js?url';
-import {posts,categoryUrl} from './blog';
-const {post}=Astro.props;
+import {editions,ui} from './blog';
+const {post,lang}=Astro.props;
+const {posts,base,categoryUrl}=editions[lang];
+const t=ui(lang);
 const {Content,headings}=post;
 const index=posts.indexOf(post);
 const newer=posts[index-1],older=posts[index+1];
@@ -15,32 +17,32 @@ const newer=posts[index-1],older=posts[index+1];
   </div>
   {post.series && <div class="series-line">
     <span class="article-series" data-pagefind-meta="series">{post.series}</span>
-    {post.draft && <b>草稿</b>}
+    {post.draft && <b>{t('Draft','草稿')}</b>}
   </div>}
   <h1 data-pagefind-meta="title">{post.title}</h1>
   <div class="meta" data-pagefind-ignore>
-    {post.author && <span class="byline">文 / <span data-pagefind-meta="author">{post.author}</span></span>}
+    {post.author && <span class="byline">{t('By','文 /')} <span data-pagefind-meta="author">{post.author}</span></span>}
     <Icon name="date" size={16}/><time datetime={post.date}>{post.date}</time>
-    <Icon name="time" size={16}/>约 {post.minutes} 分钟
-    {post.draft && !post.series && <b>草稿</b>}
+    <Icon name="time" size={16}/>{t(post.minutes+' min read','约 '+post.minutes+' 分钟')}
+    {post.draft && !post.series && <b>{t('Draft','草稿')}</b>}
   </div>
   {post.cover && <img class="lead" width="840" height="473" src={post.cover} alt=""/>}
   {headings.length>0 && <aside class="toc" data-pagefind-ignore>
-    <details open><summary>文章目录</summary>
+    <details open><summary>{t('On this page','文章目录')}</summary>
       {headings.map(h=><a href={'#'+h.slug} class:list={{sub:h.depth===3}}>{h.text}</a>)}
     </details>
   </aside>}
   <div class="prose" data-mermaid={mermaidFile}><Content/></div>
   {post.doi && <p>DOI · <a href={'https://doi.org/'+post.doi}>{post.doi}</a></p>}
   <div class="topics">
-    {post.tags.map(t=><a href={'/tags/#'+encodeURIComponent(t)}>#{t}</a>)}
+    {post.tags.map(t=><a href={base+'tags/#'+encodeURIComponent(t)}>#{t}</a>)}
   </div>
   <div class="neighbours" data-pagefind-ignore>
-    {older && <a href={older.url}><small>← 较早的文章</small>{older.title}</a>}
-    {newer && <a href={newer.url}><small>较新的文章 →</small>{newer.title}</a>}
+    {older && <a href={older.url}><small>← {t('Older post','较早的文章')}</small>{older.title}</a>}
+    {newer && <a href={newer.url}><small>{t('Newer post','较新的文章')} →</small>{newer.title}</a>}
   </div>
 </article>
-<dialog id="zoom" aria-label="查看大图"><form method="dialog"><button aria-label="关闭大图"><Icon name="close"/></button></form><img alt=""/></dialog>
+<dialog id="zoom" aria-label={t('View image','查看大图')}><form method="dialog"><button aria-label={t('Close image','关闭大图')}><Icon name="close"/></button></form><img alt=""/></dialog>
 <script>
   import './reading.js';
 </script>

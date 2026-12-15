@@ -1,8 +1,10 @@
 ---
-import {posts,sections,acg,categoriesIn} from './blog';
+import {editions,ui} from './blog';
 import Icon from './Icon.astro';
 
-const {collection}=Astro.props;
+const {lang,collection}=Astro.props;
+const {posts,sections,acg,base,categoriesIn}=editions[lang];
+const t=ui(lang);
 const items = !collection ? posts : posts.filter(post=>
   collection.parent
     ? post.section===collection.parent && post.categories.includes(collection.name)
@@ -13,12 +15,12 @@ const hasFilters = !collection?.parent && options.length>0;
 ---
 {(hasFilters || items.length>0) && <div class="section-head">
   {hasFilters ?
-    <div class="filters" role="group" aria-label={collection?'按子分类筛选':'按栏目筛选'}>
-      <a href={collection?.url || '/'} data-filter="" aria-current="true">全部{collection?'':'文章'}</a>
+    <div class="filters" role="group" aria-label={collection?t('Filter by category','按子分类筛选'):t('Filter by section','按栏目筛选')}>
+      <a href={collection?.url || base} data-filter="" aria-current="true">{collection?t('All','全部'):t('All posts','全部文章')}</a>
       {options.map(({name,url})=><a href={url} data-filter={url===acg.url ? undefined : name}>{name}</a>)}
     </div> :
-    <h2>最近更新</h2>}
-  <a class="archive-link" href="/archives/">归档 <Icon name="arrow" size={16}/></a>
+    <h2>{t('Latest posts','最近更新')}</h2>}
+  <a class="archive-link" href={base+"archives/"}>{t("Archive","归档")} <Icon name="arrow" size={16}/></a>
 </div>}
 
 <div class="feed" aria-live="polite">
@@ -27,7 +29,7 @@ const hasFilters = !collection?.parent && options.length>0;
       <div class="meta">
         <span class="label">{collection && p.categories.length ? p.categories[0] : p.section.name}</span>
         <Icon name="date" size={15}/><time datetime={p.date}>{p.date}</time>
-        <Icon name="time" size={15}/>{p.minutes} 分钟{p.draft && <b>草稿</b>}
+        <Icon name="time" size={15}/>{p.minutes+' '+t("min","分钟")}{p.draft && <b>{t('Draft','草稿')}</b>}
       </div>
       <h2>{p.title}</h2>
       <p>{p.excerpt}</p>
@@ -35,42 +37,45 @@ const hasFilters = !collection?.parent && options.length>0;
     {p.cover && <div class="cover"><img alt="" src={p.cover} width="840" height="473" loading="lazy"/></div>}
   </a>)}
   <div class="empty" hidden={items.length>0}>
-    <p>这里还没有文章。</p>
-    {collection?.parent ? <a href={collection.parent.url}>浏览全部{collection.parent.name} →</a> :
-     collection ? <a href="/">回首页看其他文章 →</a> : <a href="/archives/">浏览全部归档 →</a>}
+    <p>{t('No posts here yet.','这里还没有文章。')}</p>
+    {collection?.parent ? <a href={collection.parent.url}>{t('All essays','浏览全部'+collection.parent.name)} →</a> :
+     collection ? <a href={base}>{t("Browse all posts","回首页看其他文章")} →</a> : <a href={base+"archives/"}>{t("Browse the archive","浏览全部归档")} →</a>}
   </div>
 </div>
 
 <script>
-  // Keep the ordinary links usable without JavaScript or when opening a new tab.
-  const filters=document.querySelectorAll<HTMLAnchorElement>('[data-filter]');
-  const cards=[...document.querySelectorAll<HTMLElement>('.card[data-filters]')].map(el=>({
-    el, keys:JSON.parse(el.dataset.filters!) as string[]
-  }));
-  const empty=document.querySelector<HTMLElement>('.feed .empty')!;
-  const url=new URL(location.href);
-  function select(name:string){
+  document.addEventListener('astro:page-load', () => {
+    if(!document.querySelector('.feed')) return;
+    // Keep the ordinary links usable without JavaScript or when opening a new tab.
+    const filters=document.querySelectorAll<HTMLAnchorElement>('[data-filter]');
+    const cards=[...document.querySelectorAll<HTMLElement>('.card[data-filters]')].map(el=>({
+      el, keys:JSON.parse(el.dataset.filters!) as string[]
+    }));
+    const empty=document.querySelector<HTMLElement>('.feed .empty')!;
+    const url=new URL(location.href);
+    function select(name:string){
+      for(const link of filters){
+        if(link.dataset.filter===name) link.setAttribute('aria-current','true');
+        else link.removeAttribute('aria-current');
+      }
+      let count=0;
+      for(const {el,keys} of cards){
+        el.hidden=!!name && !keys.includes(name);
+        if(!el.hidden) count++;
+      }
+      empty.hidden=count!==0;
+    }
     for(const link of filters){
-      if(link.dataset.filter===name) link.setAttribute('aria-current','true');
-      else link.removeAttribute('aria-current');
+      const name=link.dataset.filter!;
+      if(name && url.searchParams.get('filter')===name) select(name);
+      link.addEventListener('click',event=>{
+        if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button!==0) return;
+        event.preventDefault();
+        select(name);
+        if(name) url.searchParams.set('filter',name);
+        else url.searchParams.delete('filter');
+        history.replaceState(history.state,'',url);
+      });
     }
-    let count=0;
-    for(const {el,keys} of cards){
-      el.hidden=!!name && !keys.includes(name);
-      if(!el.hidden) count++;
-    }
-    empty.hidden=count!==0;
-  }
-  for(const link of filters){
-    const name=link.dataset.filter!;
-    if(name && url.searchParams.get('filter')===name) select(name);
-    link.addEventListener('click',event=>{
-      if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button!==0) return;
-      event.preventDefault();
-      select(name);
-      if(name) url.searchParams.set('filter',name);
-      else url.searchParams.delete('filter');
-      history.replaceState(history.state,'',url);
-    });
-  }
+  });
 </script>

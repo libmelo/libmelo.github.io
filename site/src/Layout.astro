@@ -1,26 +1,44 @@
 ---
-import {title,sections} from './blog';
+import {editions,ui} from './blog';
+import './languages.css';
 import Icon from './Icon.astro';
+import { ClientRouter } from 'astro:transitions';
+import Music from './music/Music.astro';
 import './_transition-vars.css';
 import './banner.css';
 import './summer.css';
-const {heading, home=false, post, collection, description}=Astro.props;
+const {heading, home=false, post, collection, description, lang='en'}=Astro.props;
+const {title,sections,zh,base,posts}=editions[lang];
+const t=ui(lang), other=editions[zh?'en':'zh'];
+const route=heading==='404'?'404.html':Astro.url.pathname.slice(base.length);
+const englishPath='/'+route, chinesePath=heading==='404'?'/zh/404/':'/zh/'+route;
+const alternate=zh ? englishPath : chinesePath;
+const translated=post && other.posts[posts.indexOf(post)];
+const fragments=post ? Object.fromEntries(post.headings.map((h,i)=>[h.slug,translated.headings[i]?.slug])) :
+  Object.fromEntries(posts.flatMap((p,i)=>p.tags.map((tag,k)=>[tag,other.posts[i].tags[k]])));
+const filters=Object.fromEntries([...sections.map((section,i)=>[section.name,other.sections[i].name]),
+  ...posts.flatMap((p,i)=>p.categories.map((category,k)=>[category,other.posts[i].categories[k]]))]);
 const banner='/dragon.webp?v=sea-breeze';
-const menu=[...sections,{url:'/about/',name:'关于我'}];
+const menu=[...sections,{url:base+'about/',name:t('About','关于我')}];
 const active=post?.section || collection?.parent || collection;
 const pageTitle=home?title:heading+' | '+title;
-const summary=post?.excerpt || collection?.description || description || '在有限的上下文窗口里，学习无限的世界。';
-const canonical=new URL(Astro.url.pathname,Astro.site);
+const summary=post?.excerpt || collection?.description || description || t('A finite context window. An endless syllabus.','在有限的上下文窗口里，学习无限的世界。');
+const canonical=new URL(zh?chinesePath:englishPath,Astro.site);
 ---
 <!doctype html>
-<html lang="zh-CN">
+<html lang={zh?'zh-CN':'en'}>
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <ClientRouter fallback="swap"/>
   <title>{pageTitle}</title>
+  {heading==='404' && <meta name="robots" content="noindex"/>}
   <link rel="icon" href="/mark.svg" type="image/svg+xml"/>
   <link rel="canonical" href={canonical}/>
-  <link rel="alternate" type="application/atom+xml" href="/atom.xml" title={title}/>
+  <link rel="alternate" hreflang="en" href={new URL(englishPath,Astro.site)}/>
+  <link rel="alternate" hreflang="zh-CN" href={new URL(chinesePath,Astro.site)}/>
+  <link rel="alternate" hreflang="x-default" href={new URL(englishPath,Astro.site)}/>
+  <link rel="alternate" type="application/atom+xml" href={base+"atom.xml"} title={title}/>
   <meta name="description" content={summary}/>
   {post?.author && <meta name="author" content={post.author}/>}
   <meta property="og:description" content={summary}/>
@@ -31,6 +49,57 @@ const canonical=new URL(Astro.url.pathname,Astro.site);
   <meta property="og:image" content={new URL(post?.cover || collection?.image || banner,Astro.site)}/>
   <script is:inline>
     (() => {
+      const isZh=()=>document.documentElement.lang==='zh-CN';
+      try {
+        if(location.protocol!=='file:' && !isZh() && localStorage.getItem('blog-language')==='zh'){
+          const target=new URL(document.querySelector('link[hreflang="zh-CN"]').href);
+          location.replace(target.pathname+location.search+location.hash);
+        }
+      } catch {}
+      // Direct links shared before the language split can use the other edition's
+      // headings, tag IDs or category names. Normalize them before feed filters run.
+      document.addEventListener('DOMContentLoaded',()=>{
+        if(location.protocol==='file:' || (!location.hash && !location.search)) return;
+        const link=document.querySelector('#language');
+        const url=new URL(location.href);
+        function localKey(map,value) {
+          const entries=JSON.parse(map);
+          if(Object.hasOwn(entries,value)) return value;
+          return Object.keys(entries).find(key=>entries[key]===value) ?? value;
+        }
+        const filter=url.searchParams.get('filter');
+        if(filter) url.searchParams.set('filter',localKey(link.dataset.filters,filter));
+        const key=url.hash.slice(1);
+        let anchor;
+        if(key){
+          let decoded=key;
+          try { decoded=decodeURIComponent(key); } catch {}
+          const local=localKey(link.dataset.fragments,decoded);
+          if(local!==decoded && !document.getElementById(decoded)) {
+            anchor=document.getElementById(local);
+            if(anchor) url.hash=local;
+          }
+        }
+        if(url.href!==location.href) history.replaceState(history.state,'',url);
+        anchor?.scrollIntoView();
+      },{once:true});
+      document.addEventListener('click',event=>{
+        if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;
+        const link=event.target.closest('#language');
+        if (!link) return;
+        const dest=new URL(link.href);
+        const params=new URLSearchParams(location.search);
+        const filter=params.get('filter');
+        if(filter) params.set('filter',JSON.parse(link.dataset.filters)[filter] || filter);
+        dest.search=params;
+        if(location.hash){
+          let key=location.hash.slice(1);
+          try { key=decodeURIComponent(key); } catch {}
+          dest.hash=JSON.parse(link.dataset.fragments)[key] || key;
+        }else dest.hash='';
+        link.href=dest.href;
+        try { localStorage.setItem('blog-language',link.hreflang); } catch {}
+      },true);
       const system = matchMedia('(prefers-color-scheme: dark)');
       const root = document.documentElement;
       function apply(value) {
@@ -49,6 +118,7 @@ const canonical=new URL(Astro.url.pathname,Astro.site);
       }
       restore();
       document.addEventListener('DOMContentLoaded', restore);
+      document.addEventListener('astro:after-swap', restore);
       system.addEventListener('change', () => { if(root.dataset.mode==='auto') apply('auto'); });
       window.addEventListener('storage', restore);
       window.addEventListener('pageshow', restore);
@@ -64,27 +134,32 @@ const canonical=new URL(Astro.url.pathname,Astro.site);
   </script>
 </head>
 <body>
-<a class="skip" href="#content">跳到正文</a>
+<a class="skip" href="#content">{t('Skip to content','跳到正文')}</a>
 <header class="bar">
-  <nav aria-label="主导航">
-    <a class="brand" href="/" aria-label="libmelo 首页"><img width="31" height="31" src="/mark.svg" alt=""/><span>libmelo</span></a>
-    {menu.map(({url,name})=><a class="navlink" aria-current={Astro.url.pathname===url?'page':active?.url===url?'location':undefined} href={url}>{name}</a>)}
+  <nav aria-label={t('Main navigation','主导航')}>
+    <a class="brand" href={base} aria-label={t('libmelo home','libmelo 首页')}><img width="31" height="31" src="/mark.svg" alt=""/><span>libmelo</span></a>
+    {menu.map(({url,name})=><a class="navlink" aria-current={Astro.url.pathname===url?'page':active?.url===url?'location':undefined} href={url}>{!zh && url===base+"tech/" ? <>Tech<span class="wide-label"> Notes</span></> : name}</a>)}
     <div class="tools">
-      <button id="find" aria-label="搜索文章" title="搜索文章"><Icon name="search"/></button>
-      <button id="theme" popovertarget="modes" aria-label="切换主题" title="切换主题"><Icon name="sun"/><Icon name="moon"/></button>
+      <a id="language" href={alternate} data-filters={JSON.stringify(filters)} data-fragments={JSON.stringify(fragments)}
+        lang={other.lang} hreflang={other.lang} title={t('切换到中文','Switch to English')} aria-label={t('切换到中文','Switch to English')}>{t('中','EN')}</a>
+      <button id="find" aria-label={t('Search posts','搜索文章')} title={t('Search posts','搜索文章')}><Icon name="search"/></button>
+      <button id="theme" popovertarget="modes" aria-label={t('Change theme','切换主题')} title={t('Change theme','切换主题')}><Icon name="sun"/><Icon name="moon"/></button>
     </div>
   </nav>
-  <div popover="auto" id="modes" role="group" aria-label="外观">
-    {['light','dark','auto'].map((mode,i)=><button data-choice={mode}><Icon name={['sun','moon','auto'][i]} size={17}/>{['日间','夜间','跟随系统'][i]}</button>)}
+  <div popover="auto" id="modes" role="group" aria-label={t('Appearance','外观')}>
+    {['light','dark','auto'].map((mode,i)=><button data-choice={mode}><Icon name={['sun','moon','auto'][i]} size={17}/>{(zh?['日间','夜间','跟随系统']:['Light','Dark','System'])[i]}</button>)}
   </div>
-  {post && <progress id="reading" aria-label="阅读进度" max="100" value="0"></progress>}
+  {post && <progress id="reading" aria-label={t('Reading progress','阅读进度')} max="100" value="0"></progress>}
 </header>
 {home && <div class="sea">
   <picture>
     <source id="night" srcset="/moonlight.webp" media="(prefers-color-scheme: dark)"/>
-    <img src={banner} alt="海边窗前的 GPT 白龙娘" fetchpriority="high"/>
+    <img src={banner} alt={t('The GPT dragon girl writing by a window overlooking the sea','海边窗前的 GPT 白龙娘')} fetchpriority="high"/>
   </picture>
-  <div class="intro"><h1>碳基小模型的<br/>训练日志</h1><p>在有限的上下文窗口里，<span>学习无限的世界。</span></p></div>
+  <div class="intro">
+    <h1>{zh ? <>碳基小模型的<br/>训练日志</> : <>A Small Carbon-Based <br/>Model’s Training Log</>}</h1>
+    <p>{t('A finite context window. ','在有限的上下文窗口里，')}<span>{t('An endless syllabus.','学习无限的世界。')}</span></p>
+  </div>
   <div id="header-waves" aria-hidden="true"><svg viewBox="0 20 150 32" preserveAspectRatio="none"><defs><path id="gentle-wave" d="M-160 44c30 0 58-18 88-18s58 18 88 18 58-18 88-18 58 18 88 18v48h-352z"/></defs>
   {[0,3,5,7].map((y,i)=><use href="#gentle-wave" x={48+i*18} y={y} opacity={(i+1)/4}/>)}</svg></div>
 </div>}
@@ -100,33 +175,44 @@ const canonical=new URL(Astro.url.pathname,Astro.site);
   <slot/>
 </main>
 <footer>
-  <div class="indexes"><a href="/archives/">归档</a><a href="/categories/">分类</a><a href="/tags/">标签</a></div>
-  <div>© Lm　<a href="https://github.com/libmelo">GitHub</a> · <a href="/atom.xml">RSS</a> · Astro / <a href="https://github.com/matsuzaka-yuki/Mizuki">Mizuki</a></div>
-  <p lang="en">Carbon-based intelligence · Still training.</p>
-  <small>GPT 龙娘原设 · <a href="https://www.bilibili.com/video/BV1tE9XBbErS/">ZipZipPipe</a>　横幅为 AI 同人插画</small>
+  <div class="indexes"><a href={base+'archives/'}>{t('Archive','归档')}</a><a href={base+'categories/'}>{t('Categories','分类')}</a><a href={base+'tags/'}>{t('Tags','标签')}</a></div>
+  <div>© Lm　<a href="https://github.com/libmelo">GitHub</a> · <a href={base+"atom.xml"}>RSS</a> · Astro / <a href="https://github.com/matsuzaka-yuki/Mizuki">Mizuki</a></div>
+  <p>{t('Carbon-based intelligence · Still training.','碳基智能 · 训练进行中')}</p>
+  <small>{t('GPT dragon girl design by ','GPT 龙娘原设 · ')}<a href="https://www.bilibili.com/video/BV1tE9XBbErS/">ZipZipPipe</a>　{t('AI-generated fan art','横幅为 AI 同人插画')}</small>
 </footer>
-<dialog id="search" aria-label="搜索文章">
-  <form method="dialog"><Icon name="search"/><input aria-label="搜索文章" placeholder="搜索文章…" type="search" autofocus/><button aria-label="关闭"><Icon name="close"/></button></form>
+<Music/>
+<dialog id="search" aria-label={t('Search posts','搜索文章')}>
+  <form method="dialog"><Icon name="search"/><input aria-label={t('Search posts','搜索文章')} placeholder={t('Search posts…','搜索文章…')} type="search" autofocus/><button aria-label={t('Close','关闭')}><Icon name="close"/></button></form>
   <div id="results" aria-live="polite"></div>
 </dialog>
 <script is:inline>
-const box=document.querySelector('#search'), input=box.querySelector('input'), results=document.querySelector('#results');
-document.querySelector('#find').onclick=()=>box.showModal();
-let engine, seq=0;
-input.oninput=async()=>{
-  const id=++seq, q=input.value.trim();
-  results.replaceChildren();
-  if(!q)return;
-  try {
-    engine??=import('/pagefind/pagefind.js');
-    const hits=await (await engine).search(q);
-    const rows=await Promise.all(hits.results.slice(0,15).map(r=>r.data()));
-    if(id!==seq)return;
-    if(!rows.length)results.textContent='没有找到相关文章';
-    for(const row of rows){
-      const a=document.createElement('a');a.href=row.url;a.textContent=row.meta.title;results.append(a);
-    }
-  }catch{if(id===seq)results.textContent='搜索暂时不可用，请浏览归档。'}
-};
+(() => {
+  const engines = new Map();
+  function bindSearch(){
+    const lang=document.documentElement.lang, zh=lang==='zh-CN';
+    const box=document.querySelector('#search'), input=box.querySelector('input'), results=document.querySelector('#results');
+    document.querySelector('#find').onclick=()=>box.showModal();
+    let seq=0;
+    input.oninput=async()=>{
+      const id=++seq, q=input.value.trim();
+      results.replaceChildren();
+      if(!q)return;
+      try {
+        const pagefind=await import('/pagefind/pagefind.js');
+        if(!input.isConnected || id!==seq) return;
+        if(!engines.has(lang)) engines.set(lang,pagefind.createInstance());
+        const hits=await engines.get(lang).search(q);
+        const rows=await Promise.all(hits.results.slice(0,15).map(r=>r.data()));
+        if(id!==seq)return;
+        if(!rows.length)results.textContent=zh?'没有找到相关文章':'No matching posts.';
+        for(const row of rows){
+          const a=document.createElement('a');a.href=row.url;a.textContent=row.meta.title;results.append(a);
+        }
+      }catch{if(id===seq)results.textContent=zh?'搜索暂时不可用，请浏览归档。':'Search is unavailable. Please try the archive.'}
+    };
+  }
+  bindSearch();
+  document.addEventListener('astro:after-swap',bindSearch);
+})();
 </script>
 </body></html>

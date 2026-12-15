@@ -1,28 +1,33 @@
 ---
-import {posts,title,sections,acg,categoriesIn} from '../blog';
+import {editions,ui} from '../blog';
 import Layout from '../Layout.astro';
 import Feed from '../Feed.astro';
 import Article from '../Article.astro';
 
 export function getStaticPaths(){
+  const {posts,sections,acg}=editions.en;
   const paths = ['','tags','categories','archives', ...[...sections,acg].map(s=>s.url.slice(1,-1))];
   for (const p of posts) {
     paths.push(p.url.slice(1,-1),'archives/'+p.date.slice(0,4),'archives/'+p.date.slice(0,7).replace('-','/'));
   }
-  return [...new Set(paths)].map(path=>({params:{path:path||undefined}}));
+  return Object.keys(editions).flatMap(lang=>[...new Set(paths)].map(path=>({
+    params:{path: (lang==='zh' ? (path?'zh/'+path:'zh') : path) || undefined},props:{lang,path}
+  })));
 }
-const path = Astro.params.path || '';
-const url = '/'+path+'/';
+const {lang,path}=Astro.props;
+const {posts,base,title,sections,acg,categoriesIn}=editions[lang];
+const t=ui(lang);
+const url = base+(path?path+'/':'');
 const post = posts.find(p=>p.url===url);
 const collection = [...sections,acg].find(s=>s.url===url);
 const archive = path.startsWith('archives');
 const period = path.slice(9).replace('/','-');
 const tags = [...new Set(posts.flatMap(p=>p.tags))];
-const heading = post?.title || collection?.name || (archive?('归档 '+period).trim():path==='tags'?'标签':'分类');
+const heading = post?.title || collection?.name || (archive?(t('Archive','归档')+' '+period).trim():path==='tags'?t('Tags','标签'):t('Categories','分类'));
 ---
-<Layout heading={path?heading:title} home={!path} post={post} collection={collection}>
-  {post && <Article post={post}/>}
-  {(!path || collection) && <Feed collection={collection}/>}
+<Layout lang={lang} heading={path?heading:title} home={!path} post={post} collection={collection}>
+  {post && <Article lang={lang} post={post}/>}
+  {(!path || collection) && <Feed lang={lang} collection={collection}/>}
   {(archive || path==='categories' || path==='tags') && <h1>{heading}</h1>}
   {archive && posts.filter(p=>p.date.startsWith(period)).map(p=>
     <a class="entry" href={p.url}><time datetime={p.date}>{p.date}</time>{p.title}</a>)}

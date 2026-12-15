@@ -201,5 +201,5 @@ $$
 
 </details>
 
-<script src="/posts/sccellfie/figures.js" defer></script>
-<script src="/posts/sccellfie/pairs.js" defer></script>
+<script src="/posts/sccellfie/figures.js" defer data-astro-rerun></script>
+<script src="/posts/sccellfie/pairs.js" defer data-astro-rerun></script>

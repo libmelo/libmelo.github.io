@@ -1,0 +1,210 @@
+/* The two layouts share one persistent audio element. */
+#music{
+  --edge:clamp(16px,1.9vw,32px);
+  --paper:color-mix(in srgb,var(--surface) 88%,transparent);
+  --wash:color-mix(in srgb,var(--pale) 63%,transparent);
+  --tint:color-mix(in srgb,var(--link) 82%,#5b98ef);
+  --key:#386cba;
+  --line:color-mix(in srgb,var(--surface) 80%,#8ca8c9);
+  --depth:0 14px 45px -8px #17355e4a,0 3px 10px #14305e14,inset 0 1px 0 #ffffff55;
+  position:fixed;z-index:16;left:var(--edge);bottom:calc(var(--edge) + env(safe-area-inset-bottom));
+  font:14px/1.45 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);letter-spacing:0;font-variant-numeric:tabular-nums;
+  --available:calc(100vw - 2 * var(--edge));
+}
+[data-theme=dark] #music{
+  --key:#506fc1;--line:#445074;
+  --depth:0 16px 44px -6px #05081cc7,0 4px 10px #080b1940,inset 0 1px 0 #ffffff13;
+}
+#music[hidden],#music [hidden]{display:none!important}
+#music button{min-width:0;min-height:0;margin:0;padding:0;line-height:1.3;touch-action:manipulation;color:inherit}
+#music button:not(.mu-play):not([aria-pressed=true]):hover{background:var(--wash);color:var(--link)}
+#music button:focus-visible,#music input:focus-visible{outline:2px solid var(--tint);outline-offset:1px}
+#music button:active{transform:scale(.96)}
+#music svg{flex:none;display:block}
+#music .mu-play,#music .mu-play:hover{
+  background:linear-gradient(145deg,#5c95dc,var(--key) 66%);color:white;
+  box-shadow:0 4px 12px #22539c35,inset 0 1px 1px #ffffff5c;
+  border-radius:50%;width:46px;height:46px;
+}
+#music .mu-play:hover{filter:brightness(1.1)}
+#music:not([data-playing]) .glyph-pause,#music[data-playing] .glyph-play,
+#music:not([data-muted]) .glyph-muted,#music[data-muted] .glyph-volume,
+#music:not([data-repeat=shuffle]) .glyph-shuffle,#music[data-repeat=shuffle] .glyph-repeat,
+#music:not([data-repeat=one]) [data-act=mode] span{display:none}
+#music .mu-caption{display:flex;flex-direction:column;gap:3px;min-width:0}
+#music .mu-caption>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#music .mu-caption strong{font-size:19px;letter-spacing:.055em;font-weight:700}
+#music .mu-caption small{font-size:12px;color:var(--muted);letter-spacing:.045em}
+#music .mu-jacket{
+  flex:none;display:block;background:var(--sleeve) var(--crop) / cover;
+  box-shadow:0 4px 10px #1a395627,inset 0 0 0 1px #ffffff40;
+  width:60px;height:60px;border-radius:13px;
+}
+#music .mu-record{
+  position:relative;isolation:isolate;display:grid;place-items:center;
+  width:100%;aspect-ratio:1;border-radius:50%;border:2px solid #0a101e;
+  background:repeating-radial-gradient(circle,#090d1600 0 1px,#b5c4dd20 1.4px,#171b26aa 2px,#12162650 2.5px),
+    conic-gradient(from 15deg,#111521,#192336 6%,#5d6d80 12%,#1b2432 17%,#0c121e 27%,#2f3541 47%,#141826 50%,#303744 57%,#778297 63%,#202531 68%,#111620 76%,#282e3d 94%,#111521);
+  box-shadow:0 8px 16px -4px #0616346e,0 2px 3px #09112752,inset 0 0 0 2px #131a25,inset 0 0 0 3px #ffffff2a;
+}
+#music .mu-record:before{
+  content:'';position:absolute;inset:14%;border-radius:50%;border:1px solid #0006;
+  box-shadow:0 0 0 1px #a0bad52b, inset 0 0 0 1px #a0bad530,0 0 0 8px #0002;
+}
+#music .mu-record i{
+  position:relative;display:grid;place-items:center;width:45%;aspect-ratio:1;border-radius:50%;
+  background:var(--sleeve) var(--crop) / cover;
+  box-shadow:0 0 0 2px #e8e4d9,0 0 0 4px #101626,0 0 0 5px #3d434c;
+}
+#music .mu-record i:after{
+  content:'';height:11%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 25%,white,#b8bec4 45%,#736252);
+  box-shadow:0 0 0 1px #36415bcc,0 1px 3px #0008;
+}
+
+/* Both skins fold into the same tab. Playback never changes its footprint. */
+#music:has(#mu-panel[hidden]){
+  left:env(safe-area-inset-left,0px);
+  bottom:calc(clamp(28px,8dvh,84px) + env(safe-area-inset-bottom));
+}
+#music .mu-open{
+  position:relative;width:36px;height:42px;border:1px solid var(--line);border-left:0;
+  border-radius:0 15px 15px 0;background:var(--paper);color:var(--link);
+  backdrop-filter:blur(12px);box-shadow:0 2px 10px #17365c1c;
+}
+#music button.mu-open:hover,#music button.mu-open:focus-visible{background:var(--surface)}
+#music[data-playing] button.mu-open{background:var(--key);color:#fff}
+#music:has(.mu-notice:not([hidden])) .mu-open:after{
+  content:'';position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:#dc7137;
+}
+#music[data-skin=vinyl] :is(.mu-jacket,.mu-bars),#music[data-skin=mini] .mu-deck{display:none}
+
+/* Expanded controls */
+#mu-panel{
+  position:relative;isolation:isolate;width:min(334px,var(--available));
+  max-height:calc(100dvh - var(--bar) - var(--edge) - 14px - env(safe-area-inset-bottom));overflow:auto;
+  border-radius:26px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--depth);
+  overscroll-behavior:contain;scrollbar-width:thin;
+}
+#music[data-skin=vinyl] #mu-panel:before{
+  position:absolute;content:'';z-index:-1;inset:0 0 auto;height:222px;
+  background:linear-gradient(transparent 31%,var(--surface) 99%),var(--sleeve) center / cover;
+  mask-image:linear-gradient(#000 78%,transparent 98%);
+}
+#music .mu-top{
+  display:flex;align-items:center;justify-content:space-between;padding:13px 15px 0;
+}
+#music .mu-skins,#music [data-act=fold]{
+  display:flex;gap:2px;padding:3px;border-radius:30px;
+  background:var(--paper);backdrop-filter:blur(15px);box-shadow:0 2px 9px #0a325718;
+}
+#music .mu-skins button{height:28px;gap:4px;font-size:12px;padding:0 10px;border-radius:25px;font-weight:600;color:var(--muted)}
+#music .mu-skins [aria-pressed=true]{background:var(--key);color:white;box-shadow:0 1px 5px #18315a2b}
+#music [data-act=fold]{height:33px;width:33px;color:var(--ink)}
+#music [data-act=fold]:hover{background:var(--surface)}
+#music .mu-info{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;margin:10px 20px 0}
+#music .mu-deck{position:relative;width:138px}
+#music .mu-arm{
+  position:absolute;width:42%;height:auto;right:-22%;top:5%;z-index:1;
+  transform-origin:77% 14%;transform:rotate(-22deg);filter:drop-shadow(1px 3px 2px #0d1e3b50);
+}
+#music[data-playing] .mu-arm{transform:rotate(7deg)}
+#music[data-skin=vinyl] .mu-info strong{font-size:22px;font-family:var(--serif);letter-spacing:.09em}
+#music .mu-body{padding:0 23px 12px}
+#music .mu-line{
+  display:block;text-align:center;width:100%;font-size:14px;height:38px;margin:5px 0 0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--link);
+}
+#music .mu-seek,#music .mu-tail,#music .mu-controls{display:flex;align-items:center;gap:10px}
+#music .mu-seek{letter-spacing:.015em;color:var(--muted);font-size:11.5px;font-weight:550}
+#music input[type=range]{
+  --level:linear-gradient(to right,var(--tint) 0 var(--fill),var(--line) var(--fill) 100%);
+  flex:1;min-width:0;height:28px;margin:0;padding:0;cursor:pointer;
+  appearance:none;background:var(--level) center / 100% 4px no-repeat;touch-action:pan-y;
+}
+#music input[type=range]::-webkit-slider-thumb{
+  appearance:none;background:var(--key);width:12px;height:12px;border-radius:100%;
+  box-shadow:0 0 0 2px var(--surface),0 1px 5px 1px #06275355;
+}
+#music input[type=range]::-moz-range-thumb{background:var(--key);width:12px;height:12px;border-radius:100%;border:2px solid var(--surface)}
+#music .mu-controls{justify-content:space-between;gap:2px;margin:7px -5px 4px}
+#music .mu-controls button:not(.mu-play){width:40px;height:40px}
+#music [data-act=mode],#music [data-act=list]{position:relative;color:var(--muted)}
+#music [data-act=mode] span{font-size:10px;font-weight:750;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#music [aria-expanded=true],#music:not([data-repeat=all]) [data-act=mode]{color:var(--tint)}
+#music [data-act=list][aria-expanded=true],#music .mu-tail button[aria-expanded=true]{background:var(--wash);color:var(--tint)}
+#music .mu-tail{margin:7px -4px 0;gap:3px;color:var(--muted)}
+#music .mu-tail input{max-width:94px}
+#music .mu-tail button{width:33px;height:32px}
+#music .mu-tail [data-act=verse]{width:48px;margin-left:auto;font-size:13px;font-weight:600}
+#music .mu-notice{text-align:center;font-size:13px;padding:5px 0}
+#mu-verses,#mu-list{
+  position:relative;max-height:min(122px,24dvh);overflow:auto;scrollbar-width:thin;
+  margin:12px -4px 6px;background:var(--wash);border-radius:14px;padding:5px;
+  color:var(--muted);overscroll-behavior:contain;text-align:center;
+}
+#music #mu-verses{padding:40px 4px;scrollbar-width:none}
+#music #mu-verses button,#music #mu-list button{width:100%;min-height:36px;font-size:13px;padding:6px 4px;gap:10px;border-radius:9px}
+#music #mu-list button{justify-content:flex-start;padding:6px 10px}
+#mu-list button span,#mu-list small{font-size:12px}
+#mu-list small{margin-left:auto}
+#mu-list [aria-current] span,#music #mu-list button:not([aria-current]) svg{display:none}
+#music #mu-list [aria-current]{background:var(--surface);color:var(--link)}
+#music #mu-verses [aria-current]{font-weight:700;color:var(--tint);font-size:14px}
+
+/* The glass version uses the same actions in a horizontal layout. */
+#music[data-skin=mini] #mu-panel{
+  width:min(358px,var(--available));border-radius:22px;backdrop-filter:blur(27px) saturate(150%);
+  background:linear-gradient(135deg,var(--paper),color-mix(in srgb,var(--surface) 78%,transparent));
+}
+#music[data-skin=mini] .mu-info{flex-direction:row;text-align:left;gap:14px;margin:12px 21px 1px;justify-content:flex-start}
+#music[data-skin=mini] .mu-skins,#music[data-skin=mini] [data-act=fold]{box-shadow:none;background:var(--wash)}
+#music[data-skin=mini] .mu-top{padding:12px 16px 0}
+#music[data-skin=mini] .mu-line{font-size:13px;height:30px;margin-top:8px}
+#music[data-skin=mini] .mu-play{width:42px;height:42px}
+#music[data-skin=mini] .mu-controls{margin:2px -5px 0}
+#music[data-skin=mini] .mu-tail{margin-top:3px}
+#music .mu-bars{display:flex;gap:3px;align-items:center;margin-left:auto;flex:none;color:var(--tint)}
+#music .mu-bars i{border-radius:4px;background:currentColor;width:3px;height:var(--bar-h)}
+#music:not([data-playing]) .mu-bars{opacity:.48}
+@media(prefers-reduced-motion:no-preference){
+  #music .mu-record i{animation:mu-spin 16s linear infinite paused}
+  #music .mu-arm{transition:transform .6s cubic-bezier(.2,.8,.3,1)}
+  #music .mu-bars i{animation:mu-bounce .7s infinite alternate paused}
+  #music .mu-bars i:nth-child(2n){animation-delay:-.53s}
+  #music .mu-bars i:nth-child(3n){animation-delay:-.28s}
+  #music[data-playing] :is(.mu-record i,.mu-bars i){animation-play-state:running}
+  #music button{transition:transform .14s,background-color .18s,color .18s}
+  #mu-panel{animation:mu-open .26s cubic-bezier(.16,.72,.33,1);transform-origin:bottom left}
+  #mu-verses{scroll-behavior:smooth}
+  @keyframes mu-spin{to{transform:rotate(1turn)}}
+  @keyframes mu-bounce{to{transform:scaleY(.35)}}
+  @keyframes mu-open{from{opacity:0;transform:translateY(10px) scale(.965)}}
+}
+@media(max-width:700px){
+  #music{--edge:14px}
+  #music .mu-open{width:30px;height:40px}
+  #music .mu-body{padding-left:19px;padding-right:19px}
+  #music .mu-skins button{height:32px}
+  #music [data-act=fold]{width:36px;height:36px}
+}
+@media(max-height:640px){
+  #music .mu-deck{width:98px}
+  #music .mu-info{margin-top:5px}
+  #music[data-skin=vinyl] #mu-panel:before{height:165px}
+}
+@media print{#music{display:none!important}}
+html[lang=en] #music .mu-caption strong{letter-spacing:0;line-height:1.15}
+html[lang=en] #music .mu-caption small{letter-spacing:0}
+html[lang=en] #music[data-skin=mini] .mu-info strong{font-size:17px}
+html[lang=en] #music .mu-line{white-space:normal;line-height:1.25;font-size:13px}
+html[lang=en] #music #mu-list strong{text-align:left}
+html[lang=en] #music .mu-tail [data-act=verse]{width:57px}
+@media(max-width:389px){
+  html[lang=en] #music[data-skin=mini] .mu-info{gap:9px;margin-inline:16px}
+  html[lang=en] #music .mu-bars{display:none}
+  html[lang=en] #music .mu-caption small{font-size:11px}
+}
+@media(max-width:700px){
+  #music[data-skin=vinyl] #mu-panel{width:min(362px,var(--available))}
+}

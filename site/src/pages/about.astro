@@ -1,15 +1,26 @@
 ---
 import Layout from '../Layout.astro';
-import {title} from '../blog';
+import {editions} from '../blog';
+const {lang='en'}=Astro.props;
+const {title,zh}=editions[lang];
 ---
-<Layout heading="关于我" description="我是 libmelo，在这里记录技术学习、生物信息学阅读和日常见闻。">
+<Layout lang={lang} heading={zh?'关于我':'About'} description={zh?'我是 libmelo，在这里记录技术学习、生物信息学阅读和日常见闻。':'Notes by libmelo on technology, bioinformatics and everyday life.'}>
   <div class="about">
     <img src="/mark.svg" alt="" width="60" height="60"/>
+    {zh ? <>
     <h1>关于我</h1>
     <p>你好，我是 <a href="https://github.com/libmelo">libmelo</a>。这里是我的个人博客《{title}》。</p>
-    <p>学一门编程语言、跑通一个机器学习模型，沿途遇到的问题和解法，我想把它们写进<a href="/tech/">技术笔记</a>。<a href="/research/">科研前沿</a>用来整理生物信息学和组学分析的论文笔记。</p>
-    <p>偶尔也写点<a href="/essays/">个人随笔</a>，记下生活里的小事，聊聊喜欢的<a href="/essays/acg/">动画、漫画和游戏</a>。</p>
+    <p>学一门编程语言、跑通一个机器学习模型，沿途遇到的问题和解法，我想把它们写进<a href="/zh/tech/">技术笔记</a>。<a href="/zh/research/">科研前沿</a>用来整理生物信息学和组学分析的论文笔记。</p>
+    <p>偶尔也写点<a href="/zh/essays/">个人随笔</a>，记下生活里的小事，聊聊喜欢的<a href="/zh/essays/acg/">动画、漫画和游戏</a>。</p>
     <h2>项目与联系</h2>
     <p>这个博客用 Astro 构建，托管在 GitHub Pages。可以在 GitHub 上查看<a href="https://github.com/libmelo/libmelo.github.io">博客源码</a>，或通过<a href="https://github.com/libmelo/libmelo.github.io/issues">仓库的 Issues</a>反馈问题。</p>
+    </> : <>
+      <h1>About</h1>
+      <p>Hi, I’m <a href="https://github.com/libmelo">libmelo</a>. This is my blog, <em>{title}</em>.</p>
+      <p>In <a href="/tech/">Tech Notes</a>, I write about the snags I hit while learning a language or getting a machine learning model to run, and how I solved them. <a href="/research/">Research</a> is where I keep my reading notes on bioinformatics and omics.</p>
+      <p>My <a href="/essays/">essays</a> cover everyday life and the <a href="/essays/acg/">anime, comics and games</a> I love.</p>
+      <h2>Project and contact</h2>
+      <p>I built this blog with Astro and host it on GitHub Pages. You can <a href="https://github.com/libmelo/libmelo.github.io">browse the source</a> or <a href="https://github.com/libmelo/libmelo.github.io/issues">report a problem on GitHub</a>.</p>
+    </>}
   </div>
 </Layout>
