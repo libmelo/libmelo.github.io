@@ -1,0 +1,114 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="swap"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.BNzrhtr9.js"></script><title>关于我 | 碳基小模型的训练日志</title><link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="canonical" href="https://libmelo.github.io/zh/about/"><link rel="alternate" hreflang="en" href="https://libmelo.github.io/about/"><link rel="alternate" hreflang="zh-CN" href="https://libmelo.github.io/zh/about/"><link rel="alternate" hreflang="x-default" href="https://libmelo.github.io/about/"><link rel="alternate" type="application/atom+xml" href="/zh/atom.xml" title="碳基小模型的训练日志"><meta name="description" content="我是 libmelo，在这里记录技术学习、生物信息学阅读和日常见闻。"><meta property="og:description" content="我是 libmelo，在这里记录技术学习、生物信息学阅读和日常见闻。"><meta property="og:title" content="关于我 | 碳基小模型的训练日志"><meta property="og:url" content="https://libmelo.github.io/zh/about/"><meta property="og:type" content="website"><meta property="og:image" content="https://libmelo.github.io/dragon.webp?v=sea-breeze"><script>
+    (() => {
+      const isZh=()=>document.documentElement.lang==='zh-CN';
+      try {
+        if(location.protocol!=='file:' && !isZh() && localStorage.getItem('blog-language')==='zh'){
+          const target=new URL(document.querySelector('link[hreflang="zh-CN"]').href);
+          location.replace(target.pathname+location.search+location.hash);
+        }
+      } catch {}
+      // Direct links shared before the language split can use the other edition's
+      // headings, tag IDs or category names. Normalize them before feed filters run.
+      document.addEventListener('DOMContentLoaded',()=>{
+        if(location.protocol==='file:' || (!location.hash && !location.search)) return;
+        const link=document.querySelector('#language');
+        const url=new URL(location.href);
+        function localKey(map,value) {
+          const entries=JSON.parse(map);
+          if(Object.hasOwn(entries,value)) return value;
+          return Object.keys(entries).find(key=>entries[key]===value) ?? value;
+        }
+        const filter=url.searchParams.get('filter');
+        if(filter) url.searchParams.set('filter',localKey(link.dataset.filters,filter));
+        const key=url.hash.slice(1);
+        let anchor;
+        if(key){
+          let decoded=key;
+          try { decoded=decodeURIComponent(key); } catch {}
+          const local=localKey(link.dataset.fragments,decoded);
+          if(local!==decoded && !document.getElementById(decoded)) {
+            anchor=document.getElementById(local);
+            if(anchor) url.hash=local;
+          }
+        }
+        if(url.href!==location.href) history.replaceState(history.state,'',url);
+        anchor?.scrollIntoView();
+      },{once:true});
+      document.addEventListener('click',event=>{
+        if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;
+        const link=event.target.closest('#language');
+        if (!link) return;
+        const dest=new URL(link.href);
+        const params=new URLSearchParams(location.search);
+        const filter=params.get('filter');
+        if(filter) params.set('filter',JSON.parse(link.dataset.filters)[filter] || filter);
+        dest.search=params;
+        if(location.hash){
+          let key=location.hash.slice(1);
+          try { key=decodeURIComponent(key); } catch {}
+          dest.hash=JSON.parse(link.dataset.fragments)[key] || key;
+        }else dest.hash='';
+        link.href=dest.href;
+        try { localStorage.setItem('blog-language',link.hreflang); } catch {}
+      },true);
+      const system = matchMedia('(prefers-color-scheme: dark)');
+      const root = document.documentElement;
+      function apply(value) {
+        const mode = ['light','dark'].includes(value) ? value : 'auto';
+        const theme = mode === 'auto' ? (system.matches?'dark':'light') : mode;
+        root.dataset.theme = theme;
+        root.dataset.mode = mode;
+        const night = document.querySelector('#night');
+        if (night) night.media = theme === 'dark' ? 'all' : 'not all';
+        document.querySelectorAll('[data-choice]').forEach(btn => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.choice === mode));
+        });
+      }
+      function restore() {
+        try { apply(localStorage.getItem('blog-theme')); } catch { apply('auto'); }
+      }
+      restore();
+      document.addEventListener('DOMContentLoaded', restore);
+      document.addEventListener('astro:after-swap', restore);
+      system.addEventListener('change', () => { if(root.dataset.mode==='auto') apply('auto'); });
+      window.addEventListener('storage', restore);
+      window.addEventListener('pageshow', restore);
+      document.addEventListener('click', e => {
+        const button = e.target.closest('[data-choice]');
+        if (!button) return;
+        try {localStorage.setItem('blog-theme',button.dataset.choice)} catch {}
+        apply(button.dataset.choice);
+        document.querySelector('#modes').hidePopover();
+        document.querySelector('#theme').focus({preventScroll:true});
+      });
+    })();
+  </script><link rel="stylesheet" href="/_astro/Layout.DSlJNTMA.css"></head> <body> <a class="skip" href="#content">跳到正文</a> <header class="bar"> <nav aria-label="主导航"> <a class="brand" href="/zh/" aria-label="libmelo 首页"><img width="31" height="31" src="/mark.svg" alt=""><span>libmelo</span></a> <a class="navlink" href="/zh/tech/">技术笔记</a><a class="navlink" href="/zh/research/">科研前沿</a><a class="navlink" href="/zh/essays/">个人随笔</a><a class="navlink" aria-current="page" href="/zh/about/">关于我</a> <div class="tools"> <a id="language" href="/about/" data-filters="{&quot;技术笔记&quot;:&quot;Tech Notes&quot;,&quot;科研前沿&quot;:&quot;Research&quot;,&quot;个人随笔&quot;:&quot;Essays&quot;,&quot;生物信息学&quot;:&quot;Bioinformatics&quot;,&quot;文献解读&quot;:&quot;Paper Reviews&quot;,&quot;开发工具&quot;:&quot;Dev Tools&quot;}" data-fragments="{&quot;scCellFie&quot;:&quot;scCellFie&quot;,&quot;单细胞转录组&quot;:&quot;Single-cell RNA-seq&quot;,&quot;空间转录组&quot;:&quot;Spatial transcriptomics&quot;,&quot;代谢&quot;:&quot;Metabolism&quot;,&quot;Hexo&quot;:&quot;Hexo&quot;}" lang="en" hreflang="en" title="Switch to English" aria-label="Switch to English">EN</a> <button id="find" aria-label="搜索文章" title="搜索文章"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6"></path></svg></button> <button id="theme" popovertarget="modes" aria-label="切换主题" title="切换主题"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"></path></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z"></path></svg></button> </div> </nav> <div popover="auto" id="modes" role="group" aria-label="外观"> <button data-choice="light"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"></path></svg>日间</button><button data-choice="dark"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z"></path></svg>夜间</button><button data-choice="auto"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H3zM8 21h8m-4-4v4"></path></svg>跟随系统</button> </div>  </header>  <main id="content" class="panel">   <div class="about"> <img src="/mark.svg" alt="" width="60" height="60">  <h1>关于我</h1> <p>你好，我是 <a href="https://github.com/libmelo">libmelo</a>。这里是我的个人博客《碳基小模型的训练日志》。</p> <p>学一门编程语言、跑通一个机器学习模型，沿途遇到的问题和解法，我想把它们写进<a href="/zh/tech/">技术笔记</a>。<a href="/zh/research/">科研前沿</a>用来整理生物信息学和组学分析的论文笔记。</p> <p>偶尔也写点<a href="/zh/essays/">个人随笔</a>，记下生活里的小事，聊聊喜欢的<a href="/zh/essays/acg/">动画、漫画和游戏</a>。</p> <h2>项目与联系</h2> <p>这个博客用 Astro 构建，托管在 GitHub Pages。可以在 GitHub 上查看<a href="https://github.com/libmelo/libmelo.github.io">博客源码</a>，或通过<a href="https://github.com/libmelo/libmelo.github.io/issues">仓库的 Issues</a>反馈问题。</p>  </div>  </main> <footer> <div class="indexes"><a href="/zh/archives/">归档</a><a href="/zh/categories/">分类</a><a href="/zh/tags/">标签</a></div> <div>© Lm <a href="https://github.com/libmelo">GitHub</a> · <a href="/zh/atom.xml">RSS</a> · Astro / <a href="https://github.com/matsuzaka-yuki/Mizuki">Mizuki</a></div> <p>碳基智能 · 训练进行中</p> <small>GPT 龙娘原设 · <a href="https://www.bilibili.com/video/BV1tE9XBbErS/">ZipZipPipe</a> 横幅为 AI 同人插画</small> </footer> <aside id="music" data-astro-transition-persist="music" data-pagefind-ignore data-tracks="[{&quot;title&quot;:&quot;潮汐来信&quot;,&quot;titleEn&quot;:&quot;Tidal Letters&quot;,&quot;instrument&quot;:&quot;Piano&quot;,&quot;subtitle&quot;:&quot;海边手记 · 钢琴&quot;,&quot;duration&quot;:74,&quot;art&quot;:&quot;/covers/glider.webp&quot;,&quot;position&quot;:&quot;74% 50%&quot;,&quot;audio&quot;:&quot;/music/tide.mp3&quot;,&quot;lyrics&quot;:&quot;/music/tide.lrc&quot;,&quot;lyricsEn&quot;:&quot;/music/tide.en.lrc&quot;},{&quot;title&quot;:&quot;夏日列车&quot;,&quot;titleEn&quot;:&quot;Summer Train&quot;,&quot;instrument&quot;:&quot;Plucked strings&quot;,&quot;subtitle&quot;:&quot;海边手记 · 拨弦&quot;,&quot;duration&quot;:62,&quot;art&quot;:&quot;/sections/essays.webp&quot;,&quot;position&quot;:&quot;78% 50%&quot;,&quot;audio&quot;:&quot;/music/train.mp3&quot;,&quot;lyrics&quot;:&quot;/music/train.lrc&quot;,&quot;lyricsEn&quot;:&quot;/music/train.en.lrc&quot;},{&quot;title&quot;:&quot;月亮停靠时&quot;,&quot;titleEn&quot;:&quot;Moon at the Pier&quot;,&quot;instrument&quot;:&quot;Music box&quot;,&quot;subtitle&quot;:&quot;海边手记 · 八音盒&quot;,&quot;duration&quot;:58,&quot;art&quot;:&quot;/moonlight.webp&quot;,&quot;position&quot;:&quot;75% 48%&quot;,&quot;audio&quot;:&quot;/music/moon.mp3&quot;,&quot;lyrics&quot;:&quot;/music/moon.lrc&quot;,&quot;lyricsEn&quot;:&quot;/music/moon.en.lrc&quot;}]" aria-label="音乐播放器" data-skin="vinyl" hidden> <audio preload="none"></audio> <button class="mu-open" type="button" data-act="open" aria-expanded="false" aria-controls="mu-panel" aria-label="展开音乐播放器"> <svg class="glyph-note" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17V5l12-2v12M9 17c0 4-7 5-7 1s7-5 7-1Zm12-2c0 4-7 5-7 1s7-5 7-1Z"></path></svg> </button> <section id="mu-panel" aria-label="播放控制" hidden> <div class="mu-top"> <div role="group" class="mu-skins" aria-label="播放器样式"> <button type="button" data-style="vinyl"><svg class="glyph-disc" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0ZM6 11a6 6 0 0 1 5-5m7 7a6 6 0 0 1-5 5"></path></svg><span>黑胶</span></button> <button type="button" data-style="mini"><svg class="glyph-mini" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v10H3zM7 11v2m4-1h6"></path></svg><span>迷你</span></button> </div> <button type="button" data-act="fold" title="收起播放器" aria-label="收起播放器"><svg class="glyph-fold" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"></path></svg></button> </div> <div class="mu-info"> <div class="mu-deck" aria-hidden="true"> <span class="mu-record"><i></i></span> <svg class="mu-arm" viewBox="0 0 56 104"> <defs><linearGradient id="mu-chrome"><stop stop-color="#9b825f"></stop><stop offset=".46" stop-color="#fff9ea"></stop><stop offset="1" stop-color="#c3a17b"></stop></linearGradient></defs> <path d="M43 15V59Q43 66 39 70L22 85" stroke="#5a4c4275" stroke-width="6.5" fill="none"></path> <path d="M43 15V59Q43 66 39 70L22 85" stroke="url(#mu-chrome)" stroke-width="4" fill="none"></path> <circle cx="43" cy="15" r="11" fill="url(#mu-chrome)" stroke="#fff2d1"></circle> <circle cx="43" cy="15" r="7" fill="#38445d"></circle> <circle cx="43" cy="15" r="4" fill="url(#mu-chrome)"></circle> <g transform="translate(22,84) rotate(50)"> <rect x="-6" y="-7" width="12" height="22" rx="3" fill="#22324b" stroke="#d7d9da"></rect> <rect x="-4.5" y="7" width="9" height="5" rx="1" fill="#f2c489"></rect> </g> </svg> </div> <span class="mu-jacket" aria-hidden="true"></span> <div class="mu-caption" aria-live="polite" aria-atomic="true"><strong data-track></strong><small data-sub></small></div> <span class="mu-bars" aria-hidden="true"><i style="--bar-h:6px"></i><i style="--bar-h:15px"></i><i style="--bar-h:9px"></i><i style="--bar-h:18px"></i><i style="--bar-h:6px"></i></span> </div> <div class="mu-body"> <button type="button" class="mu-line" data-act="verse" aria-controls="mu-verses" title="显示同步歌词"></button> <div id="mu-verses" role="group" aria-label="同步歌词，点击跳到对应时间" hidden></div> <div id="mu-list" role="group" aria-label="播放列表" hidden> <button type="button" data-pick="0"> <span>01</span><svg class="glyph-note" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17V5l12-2v12M9 17c0 4-7 5-7 1s7-5 7-1Zm12-2c0 4-7 5-7 1s7-5 7-1Z"></path></svg> <strong>潮汐来信</strong><small>01:14</small> </button><button type="button" data-pick="1"> <span>02</span><svg class="glyph-note" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17V5l12-2v12M9 17c0 4-7 5-7 1s7-5 7-1Zm12-2c0 4-7 5-7 1s7-5 7-1Z"></path></svg> <strong>夏日列车</strong><small>01:02</small> </button><button type="button" data-pick="2"> <span>03</span><svg class="glyph-note" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17V5l12-2v12M9 17c0 4-7 5-7 1s7-5 7-1Zm12-2c0 4-7 5-7 1s7-5 7-1Z"></path></svg> <strong>月亮停靠时</strong><small>00:58</small> </button> </div> <div class="mu-seek"> <span data-now>00:00</span> <input aria-label="播放进度" type="range" min="0" max="1" step=".1" value="0"> <span data-total></span> </div> <div class="mu-controls"> <button type="button" data-act="mode" aria-label="列表循环"><svg class="glyph-repeat" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10V8a3 3 0 0 1 3-3h12l-3-3m0 6 3-3M20 14v2a3 3 0 0 1-3 3H5l3 3m0-6-3 3"></path></svg><svg class="glyph-shuffle" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 4.5-3M14 9c1.5-2 2-3 4-3h3m-3-3 3 3-3 3"></path></svg><span>1</span></button> <button type="button" data-act="previous" aria-label="上一首" title="上一首"><svg class="glyph-previous" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14h-1V5zM19 5 8 12l11 7z"></path></svg></button> <button type="button" data-act="play" class="mu-play" aria-label="播放"><svg class="glyph-play" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.9a1 1 0 0 1 1.5-.86l12 7.1a1 1 0 0 1 0 1.72l-12 7.1a1 1 0 0 1-1.5-.86Z"></path></svg><svg class="glyph-pause" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"></path></svg></button> <button type="button" data-act="next" aria-label="下一首" title="下一首"><svg class="glyph-next" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14h1V5zM5 5l11 7-11 7z"></path></svg></button> <button type="button" data-act="list" title="播放列表" aria-label="播放列表" aria-expanded="false" aria-controls="mu-list"><svg class="glyph-queue" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h10M3 18h8M17 12l5 3-5 3z"></path></svg></button> </div> <div class="mu-tail"> <button type="button" data-act="mute" aria-label="静音"><svg class="glyph-volume" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12"></path></svg><svg class="glyph-muted" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM17 10l5 5m0-5-5 5"></path></svg></button> <input aria-label="音量" type="range" min="0" max="100" step="1" value="40"> <button type="button" data-act="verse" aria-controls="mu-verses" aria-expanded="false">歌词</button> </div> <div role="status" class="mu-notice" hidden></div> </div> </section> </aside> <script type="module" src="/_astro/Music.astro_astro_type_script_index_0_lang.DYsABG8k.js"></script> <dialog id="search" aria-label="搜索文章"> <form method="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6"></path></svg><input aria-label="搜索文章" placeholder="搜索文章…" type="search" autofocus><button aria-label="关闭"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"></path></svg></button></form> <div id="results" aria-live="polite"></div> </dialog> <script>
+(() => {
+  const engines = new Map();
+  function bindSearch(){
+    const lang=document.documentElement.lang, zh=lang==='zh-CN';
+    const box=document.querySelector('#search'), input=box.querySelector('input'), results=document.querySelector('#results');
+    document.querySelector('#find').onclick=()=>box.showModal();
+    let seq=0;
+    input.oninput=async()=>{
+      const id=++seq, q=input.value.trim();
+      results.replaceChildren();
+      if(!q)return;
+      try {
+        const pagefind=await import('/pagefind/pagefind.js');
+        if(!input.isConnected || id!==seq) return;
+        if(!engines.has(lang)) engines.set(lang,pagefind.createInstance());
+        const hits=await engines.get(lang).search(q);
+        const rows=await Promise.all(hits.results.slice(0,15).map(r=>r.data()));
+        if(id!==seq)return;
+        if(!rows.length)results.textContent=zh?'没有找到相关文章':'No matching posts.';
+        for(const row of rows){
+          const a=document.createElement('a');a.href=row.url;a.textContent=row.meta.title;results.append(a);
+        }
+      }catch{if(id===seq)results.textContent=zh?'搜索暂时不可用，请浏览归档。':'Search is unavailable. Please try the archive.'}
+    };
+  }
+  bindSearch();
+  document.addEventListener('astro:after-swap',bindSearch);
+})();
+</script> </body></html>

@@ -1,193 +1,193 @@
-<search><entry><title>scCellFie 如何从 RNA 推断细胞间的代谢信号？</title><url>/2026/12/13/sccellfie/</url><content>&lt;link rel="stylesheet" href="/posts/sccellfie/article.css" /&gt;
+<search><entry><title>How does scCellFie infer metabolic signals between cells from RNA?</title><url>/2026/12/13/sccellfie/</url><content>&lt;link rel="stylesheet" href="/posts/sccellfie/article.css" /&gt;
 
-想在子宫内膜切片上找出哪些细胞可能通过犬尿氨酸传递信号，你会搜哪个基因？
+Suppose you want to find the cells that might be exchanging signals through kynurenine in a section of the endometrium. Which gene would you type into the search box?
 
-接收端好找。输入 `AHR`，就能画出编码芳香烃受体的 RNA 在组织里的分布。发送端却有个难题。犬尿氨酸是色氨酸代谢产生的小分子，基因表达矩阵里没有「犬尿氨酸」这一列。
+The receiving end is easy. Enter `AHR` to map the RNA that encodes the aryl hydrocarbon receptor. The sending end is trickier. Kynurenine is a small molecule produced during tryptophan metabolism. There is no column for it in a gene expression matrix.
 
-[Armingol 等人](https://doi.org/10.1101/2025.05.09.653038)开发了 Python 工具 scCellFie，用同一张切片的转录组数据画出了下面两幅图。左图推断哪里有合成犬尿氨酸的潜力，右图标出这种潜力与受体表达在空间上相遇的地方。
+[Armingol and colleagues](https://doi.org/10.1101/2025.05.09.653038) developed scCellFie, a Python tool, and used transcriptomic data from a single tissue section to draw these two maps. The left panel estimates where cells could be making kynurenine. The right panel shows where that potential coincides with receptor expression nearby.
 
 &lt;figure id="paper-opening"&gt;
-  &lt;figcaption&gt;Armingol 等（2025） · &lt;a href="#paper-4"&gt;图 4e、4g 局部对照&lt;/a&gt; · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F4"&gt;原图出处&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/figcaption&gt;
+  &lt;figcaption&gt;Armingol et al. (2025) · &lt;a href="#paper-4"&gt;Details of Fig. 4e and 4g&lt;/a&gt; · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F4"&gt;Original figure&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/figcaption&gt;
 &lt;/figure&gt;
 
-子宫内膜在月经周期中反复重塑。作者推测，犬尿氨酸与 AHR 之间的信号传递可能帮助上皮细胞应对炎症和氧化应激。要读懂这个假说，先得弄清左图的分数从哪来，再看右图的一个红点代表什么。
+The endometrium remodels throughout the menstrual cycle. The authors suggest that kynurenine signaling through AHR may help epithelial cells cope with inflammation and oxidative stress. To understand the evidence, we need to trace the scores on the left and work out what a red dot on the right means.
 
-## 从一条通路缩小到一项任务
+## From a pathway to a specific task
 
-给「色氨酸代谢」整套基因打分，能找到相关基因表达活跃的细胞。可色氨酸既能用于合成血清素，也能走向犬尿氨酸。把两个去向合在一起，恰好丢掉了我们最想知道的信息。
+Scoring all the genes in the tryptophan pathway can tell us which cells express them most strongly. But tryptophan can become either serotonin or kynurenine. Pooling the two branches obscures the very distinction we care about.
 
-另一个选择是估算代谢通量，回答单位时间内有多少色氨酸转成了犬尿氨酸。这需要给代谢网络施加[质量平衡和反应边界等约束](https://doi.org/10.1038/nbt.1614)。RNA 表里读不到底物供应量和酶的实际催化速率。
+We could estimate metabolic flux instead. How much tryptophan becomes kynurenine per unit of time? That requires constraints on the metabolic network, including [mass balance and reaction bounds](https://doi.org/10.1038/nbt.1614). RNA counts alone tell us little about substrate supply or how fast an enzyme is actually working.
 
-scCellFie 把问题收在两者之间。**先指定起点和产物，把完成转化所需的一组反应定义为「代谢任务」，再评估表达数据对这些反应的支持程度。**
+scCellFie asks a more focused question. **Pick a starting molecule and a product, define the reactions needed to get from one to the other as a metabolic task, and score the expression evidence for those reactions.**
 
 &lt;figure id="paper-1" class="paper-fig"&gt;
-  &lt;img src="/posts/sccellfie/fig1.png" width="1745" height="2048" loading="lazy" decoding="async" alt="图 1a 展示任务、反应与酶的关系。图 1c 由左到右依次为表达量、基因分、反应分和任务分，底部是 AND 与 OR 规则。" /&gt;
-  &lt;figcaption&gt;&lt;strong&gt;原图 1　从基因表达量到代谢任务分数&lt;/strong&gt;&lt;small&gt;Armingol 等（2025） · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F1"&gt;原文图注&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
+  &lt;img src="/posts/sccellfie/fig1.png" width="1745" height="2048" loading="lazy" decoding="async" alt="Panel 1a links tasks to reactions and enzymes. Panel 1c moves from gene expression to gene, reaction and task scores. The bottom illustrates AND and OR rules." /&gt;
+  &lt;figcaption&gt;&lt;strong&gt;Figure 1 · From gene expression to metabolic task scores&lt;/strong&gt;&lt;small&gt;Armingol et al. (2025) · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F1"&gt;Original caption&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
 &lt;/figure&gt;
 
-图 1a 和 1c 可以从两个方向读。设计任务时，从产物往回找反应、酶和基因。计算时，从基因表达一路算到反应分和任务分。最有意思的是中间那步，酶的组成会改变结果。
+Read Fig. 1a and 1c in both directions. To design a task, work backward from the product to reactions, enzymes and genes. To score it, work forward from gene expression. In the middle, the way an enzyme is assembled can change the answer.
 
-图 1c 底部画了两种能催化同一反应的酶。粉色的酶要凑齐 A、B 两个亚基，蓝色的酶只需要 C。写成基因–蛋白质–反应规则（GPR），就是 `(A AND B) OR C`。
+At the bottom of Fig. 1c, two enzymes can catalyze the same reaction. The pink enzyme needs both subunits A and B. The blue one needs only C. The gene–protein–reaction (GPR) rule is `(A AND B) OR C`.
 
-| 假设的基因分 | A | B | C | 平均分 | 反应分 |
+| Example gene scores | A | B | C | Mean | Reaction score |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 细胞甲 | 8 | 0 | 1 | 3 | 1 |
-| 细胞乙 | 4 | 4 | 1 | 3 | 4 |
+| Cell 1 | 8 | 0 | 1 | 3 | 1 |
+| Cell 2 | 4 | 4 | 1 | 3 | 4 |
 
-两个细胞的基因平均分都是 3。甲的 A 再多也补不上缺的 B，所以需要配合的亚基取最小值，粉色这一支得 0。两种酶可以彼此替代，再取最大值，甲靠 C 得到 1 分。乙的两个亚基都有支持，反应分达到 4。
+Both cells average 3. In cell 1, extra A cannot make up for missing B. Taking the minimum across required subunits gives the pink enzyme a score of 0. Since either enzyme will do, we take the maximum across alternatives. C gives cell 1 a score of 1. Cell 2 has support for both subunits and scores 4.
 
-### 犬尿氨酸的合成分怎么算？
+### Scoring kynurenine synthesis
 
-先把表达量换成基因分。给定表达量 $E_g$ 和基因自己的参考值 $T_g$，论文采用
+First, convert expression into a gene score. For expression $E_g$ and a gene-specific reference $T_g$, the paper uses
 
 $$
 S_g=5\ln\left(1+\frac{E_g}{T_g}\right)
 $$
 
-表达量等于参考值时得 3.47 分，只有参考值的一半时仍有 2.03 分。接下来，按[人类任务表](https://github.com/earmingol/scCellFie/blob/edd9e848f3c261ed1f520d9a860c40d18b5da256/task_data/homo_sapiens/Task_by_Rxn.csv)和[反应注释](https://github.com/earmingol/scCellFie/blob/edd9e848f3c261ed1f520d9a860c40d18b5da256/task_data/homo_sapiens/Rxn-Info-Recon2-2.json)，给犬尿氨酸合成的两条反应代入一组假设值。
+Expression at the reference level scores 3.47. Half that level still scores 2.03. Using the [human task table](https://github.com/earmingol/scCellFie/blob/edd9e848f3c261ed1f520d9a860c40d18b5da256/task_data/homo_sapiens/Task_by_Rxn.csv) and [reaction annotations](https://github.com/earmingol/scCellFie/blob/edd9e848f3c261ed1f520d9a860c40d18b5da256/task_data/homo_sapiens/Rxn-Info-Recon2-2.json), we can try some illustrative gene scores for the two reactions that make kynurenine.
 
-| 反应 | 基因规则 | 基因分 | 反应分 |
+| Reaction | Gene rule | Gene scores | Reaction score |
 | --- | --- | --- | ---: |
-| `TRPO2` | `TDO2`、`IDO2`、`IDO1` 取最大值 | 0、1、6 | 6 |
+| `TRPO2` | Maximum of `TDO2`, `IDO2`, `IDO1` | 0, 1, 6 | 6 |
 | `FKYNH` | `AFMID` | 2 | 2 |
 
-一个基因若同时决定多条反应的分数，软件会把它的分数分摊给这些反应。这里的 `IDO1` 和 `AFMID` 各自只对应一条反应，直接取平均，任务分就是 $(6+2)/2=4$。
+When one gene determines the scores of several reactions, the software splits its contribution across them. Here, `IDO1` and `AFMID` each determine one reaction. The task score is their mean, $(6+2)/2=4$.
 
-把反应分换成 8 和 0，结果还是 4。**同一种酶的亚基之间取最小值，任务里的反应之间却取平均。** 所以看到开头左图的深色点，还值得单独查查 `AFMID` 那一步有没有跟上。
+Change the two reaction scores to 8 and 0. The result is still 4. **Required subunits of one enzyme are combined by taking the minimum. Reactions within a task are averaged.** That gives us a reason to check the `AFMID` step separately in the darkest spots on the first map.
 
-## scCellFie 比前作多做了什么？
+## What did scCellFie add?
 
-[2021 年的 CellFie](https://doi.org/10.1016/j.crmeth.2021.100040) 已经有了代谢任务和 GPR 打分。新作的贡献，在于让这套方法能处理数千万个细胞的稀疏数据，并把每个细胞的分数用到组织空间里。
+[CellFie, published in 2021](https://doi.org/10.1016/j.crmeth.2021.100040), already used metabolic tasks and GPR rules. The new work extends them to sparse datasets with tens of millions of cells and places cell-level scores back into tissue.
 
-**缓解漏检。** 如果 B 只因测序漏检而得了 0，整个复合物的得分也会归零。作者先在表达谱上找 10 个近邻，保留细胞自身表达的 67%，再混入 33% 的近邻均值。这样能补回部分信号，也意味着平滑后的 B 可能来自邻居。研究稀有细胞时，值得对照平滑前的结果。
+**Recovering missed signals.** If B scores zero because sequencing missed it, the entire complex also scores zero. The authors find ten neighbors with similar expression profiles and mix 67% of the cell’s own expression with 33% of the neighbors’ mean. This recovers some signal, but the evidence for B may now come from neighboring profiles. For rare cell types, I would also check the unsmoothed data.
 
-**固定参照。** 每批样本各算一套阈值，细胞类型的比例一变，同一个细胞的分数也可能变。作者用 CELLxGENE 图谱中约 3,000 万个标为正常的细胞预先计算参考值。每个细胞的总计数归一到一万后，取各基因的非零表达均值，再用全部代谢基因非零表达的第 25 和第 75 百分位限制上下界。
+**Setting a common reference.** When each sample gets its own thresholds, a shift in cell composition can change the score of an identical cell. The authors estimated reference values from about 30 million cells annotated as normal in CELLxGENE. They normalized each cell to 10,000 counts and averaged the nonzero values for each gene. They bounded these means using the 25th and 75th percentiles of nonzero expression across metabolic genes.
 
-**从细胞走向图谱。** 借助分块平滑和矩阵运算优化，作者分析了来自 668 个数据集的约 3,000 万个人体细胞。人类任务库收录 218 项任务，其中新增了 7 项性激素合成任务。接入 Scanpy 后，一项任务也能像一个基因那样，用来寻找细胞标志物、追踪状态变化、画出空间分布。
+**Working at atlas scale.** With smoothing in batches and more efficient matrix operations, the team analyzed about 30 million human cells from 668 datasets. The human library contains 218 tasks, including seven new tasks for sex hormone synthesis. With Scanpy, a task can serve much like a gene when finding cell markers, tracking changes in state or mapping spatial patterns.
 
-软件能处理多少细胞，和它能否识别细胞分工，是两个问题。作者选了两个有已知答案的例子。
+Does this scale translate into a useful map of how cells divide the work? The authors chose two examples with familiar answers.
 
-先看卵巢。图 2c 中，从胆固醇合成雄烯二酮，卵泡膜细胞得分最高。换成从雄烯二酮合成雌二醇，高分就转到了颗粒细胞。**前一步的产物恰好是后一步的原料。** 把两步拆开，才能看清两类细胞怎样接力。
+In the ovary, theca cells score highest for making androstenedione from cholesterol in Fig. 2c. For the conversion of androstenedione to estradiol, granulosa cells take the lead. **The product of the first task supplies the starting material for the second.** Splitting the pathway here brings the handoff into view.
 
 &lt;details class="paper-aside" id="ovary"&gt;
-&lt;summary&gt;图 2　雄烯二酮串起了哪两类细胞？&lt;/summary&gt;
+&lt;summary&gt;Figure 2 · Which two cell types does androstenedione connect?&lt;/summary&gt;
 
 &lt;figure id="paper-2" class="paper-fig"&gt;
-  &lt;img src="/posts/sccellfie/fig2.png" width="1800" height="1520" loading="lazy" decoding="async" alt="图 2a、b 列出人和小鼠代谢任务的数量与分类。图 2c 的小提琴图显示，合成雄烯二酮和雌二醇时，高分分别集中在卵泡膜细胞和颗粒细胞。" /&gt;
-  &lt;figcaption&gt;&lt;strong&gt;原图 2　卵巢不同细胞类型的激素合成任务&lt;/strong&gt;&lt;small&gt;Armingol 等（2025） · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F2"&gt;原文图注&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
+  &lt;img src="/posts/sccellfie/fig2.png" width="1800" height="1520" loading="lazy" decoding="async" alt="Panels 2a and 2b summarize tasks in humans and mice. In 2c, theca cells score highest for androstenedione synthesis and granulosa cells for estradiol synthesis." /&gt;
+  &lt;figcaption&gt;&lt;strong&gt;Figure 2 · Hormone synthesis across ovarian cell types&lt;/strong&gt;&lt;small&gt;Armingol et al. (2025) · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F2"&gt;Original caption&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
 &lt;/figure&gt;
 
-对照 2c 左上角的绿色小提琴与右下角的粉色小提琴。两个纵轴的刻度不同，先在每个小图里找得分突出的细胞类型。
+Compare the green violin at the top left of Fig. 2c with the pink one at the bottom right. The vertical scales differ, so look for the highest-scoring cell type within each panel first.
 
 &lt;/details&gt;
 
-再看胰腺。图 3c 里，淀粉降解任务排在第一的器官是胰腺。可[胰淀粉酶随胰液进入小肠后参与消化](https://www.ncbi.nlm.nih.gov/books/NBK54127/)。这个看似矛盾的结果，正好点出了转录组能定位什么。这里分数最高的地方，是酶的生产地。
+In Fig. 3c the pancreas ranks first for starch breakdown. Yet [pancreatic amylase enters the small intestine in pancreatic juice and helps digest starch there](https://www.ncbi.nlm.nih.gov/books/NBK54127/). The apparent puzzle tells us what RNA reveals in this case. The highest score marks the site of enzyme production.
 
 &lt;details class="paper-aside" id="pancreas"&gt;
-&lt;summary&gt;图 3　胰腺和小肠的两根横条怎么算？&lt;/summary&gt;
+&lt;summary&gt;Figure 3 · How were the bars for the pancreas and small intestine calculated?&lt;/summary&gt;
 
 &lt;figure id="paper-3" class="paper-fig"&gt;
-  &lt;img src="/posts/sccellfie/fig3.png" width="1800" height="1571" loading="lazy" decoding="async" alt="在图 3c 第二列，胰腺的横条最长，小肠次之。图 3d 第二幅 UMAP 的高分点集中在胰腺腺泡细胞和外分泌上皮细胞附近。" /&gt;
-  &lt;figcaption&gt;&lt;strong&gt;原图 3　同一个淀粉降解任务，器官与细胞两种视角&lt;/strong&gt;&lt;small&gt;Armingol 等（2025） · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F3"&gt;原文图注&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
+  &lt;img src="/posts/sccellfie/fig3.png" width="1800" height="1571" loading="lazy" decoding="async" alt="In the second column of panel 3c, the pancreas ranks first and the small intestine second. The second UMAP in 3d highlights pancreatic acinar and exocrine epithelial cells." /&gt;
+  &lt;figcaption&gt;&lt;strong&gt;Figure 3 · Starch breakdown across organs and individual cells&lt;/strong&gt;&lt;small&gt;Armingol et al. (2025) · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F3"&gt;Original caption&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
 &lt;/figure&gt;
 
-图 3c 先按器官和细胞类型分组计算三均值，再取同一器官各组中的最大值。根据[公开汇总表](https://github.com/ventolab/sccellfie-website/blob/ca5b5d0d4ebd56766b23cc59bc478b01731eb549/data/CELLxGENEMetabolicTasksMeltedResults.csv)，胰腺外分泌上皮细胞的三均值为 4.2080，缩放后是 1，小肠的最高分约为 0.623。图 3d 的红点表示单个细胞在全图谱中的相对得分。
+For Fig. 3c, the authors calculated a trimean for each cell type in each organ and took the highest value per organ. In the [published summary table](https://github.com/ventolab/sccellfie-website/blob/ca5b5d0d4ebd56766b23cc59bc478b01731eb549/data/CELLxGENEMetabolicTasksMeltedResults.csv), pancreatic exocrine epithelial cells scored 4.2080, which scales to 1. The top score in the small intestine scales to about 0.623. Red dots in Fig. 3d show individual cells’ relative scores across the atlas.
 
 &lt;/details&gt;
 
-## 切片上的红点怎么算？
+## What does a red dot on the tissue map measure?
 
-回到子宫内膜。作者先在 30 多万个细胞中找合成方。图 4c 沿犬尿氨酸合成那一行看，腺体分泌上皮和腔面上皮的颜色较深。图 4f 再把发送方的平均合成分和接收方的平均 `AHR` 表达取几何平均，筛选出可能通讯的细胞群。
+Back in the endometrium, the authors first looked for possible producers among more than 300,000 cells. Follow the kynurenine synthesis row in Fig. 4c. Glandular secretory and luminal epithelial cells stand out. For Fig. 4f, the authors took the geometric mean of the sender group’s mean synthesis score and the receiver group’s mean `AHR` expression to identify groups that might communicate.
 
 &lt;figure id="paper-4" class="paper-fig"&gt;
-  &lt;img src="/posts/sccellfie/fig4.png" width="1800" height="1673" loading="lazy" decoding="async" alt="图 4c 的热图显示腺体分泌上皮和腔面上皮的犬尿氨酸合成分数较高。图 4e 是测点任务分，图 4f 是预测的通讯网络，图 4g 是空间共定位分数。" /&gt;
-  &lt;figcaption&gt;&lt;strong&gt;原图 4　子宫内膜中的犬尿氨酸合成与 AHR 表达&lt;/strong&gt;&lt;small&gt;Armingol 等（2025） · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F4"&gt;原文图注&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
+  &lt;img src="/posts/sccellfie/fig4.png" width="1800" height="1673" loading="lazy" decoding="async" alt="Panel 4c shows higher kynurenine synthesis scores in glandular secretory and luminal epithelium. Panels 4e, 4f and 4g show spot scores, predicted signaling and spatial colocalization." /&gt;
+  &lt;figcaption&gt;&lt;strong&gt;Figure 4 · Kynurenine synthesis and AHR expression in the endometrium&lt;/strong&gt;&lt;small&gt;Armingol et al. (2025) · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F4"&gt;Original caption&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
 &lt;/figure&gt;
 
-单细胞测序打散了组织。两群细胞即使都得高分，也可能相隔很远。于是作者换用带坐标的 Visium 切片，在每个测点周围画一个圈。这个圈有多大，决定了我们在多大的组织范围内讨论「相遇」。这里的邻居由物理距离决定，和前面平滑时用的表达谱近邻不同。
+Single-cell sequencing disperses the tissue. Two high-scoring groups could have been far apart. The authors turned to a Visium section with spatial coordinates and drew a circle around each spot. The radius sets the scale of the encounter. Neighbors here are close in physical space, whereas smoothing used neighbors with similar expression profiles.
 
-[图 4g 的代码](https://github.com/ventolab/scCellFie-Paper-Code/blob/9263bce545f0cc82e2071ba9c8c8957179bbcaeb/HECA/03-HECA-Markers-in-Space.ipynb)用的是 `pairwise_concordance`。圈里每个点依次当发送方，与包括自身在内的所有点配对。发送方的合成分和接收方的 `AHR` 表达分别高于各自的全片均值，这一对就记 1 分。
+The [code for Fig. 4g](https://github.com/ventolab/scCellFie-Paper-Code/blob/9263bce545f0cc82e2071ba9c8c8957179bbcaeb/HECA/03-HECA-Markers-in-Space.ipynb) uses `pairwise_concordance`. Each spot in the circle takes a turn as sender and pairs with every spot, including itself. A pair scores 1 when the sender’s synthesis score and the receiver’s `AHR` expression each exceed their respective means across the whole section.
 
-把这个圈缩小到只有四个点，A、B 合成分高，C、D 受体表达高。16 种配对里，A→C、A→D、B→C、B→D 满足条件，共定位分数是 4/16，也就是 0.25。
+Shrink the circle to four spots. A and B have high synthesis scores. C and D have high receptor expression. Four of the sixteen possible pairs qualify, A→C, A→D, B→C and B→D. Colocalization is 4/16, or 0.25.
 
-把受体高表达的位置移到 A、B，两种信号完全重合，分数会升高吗？
+Move high receptor expression to A and B. Now the two signals overlap perfectly. Will the score go up?
 
 &lt;div id="pair-lab" data-pagefind-ignore&gt;&lt;/div&gt;
 
-还是 0.25。四对变成了 A→A、A→B、B→A、B→B。把[评分函数里的双重循环](https://github.com/earmingol/scCellFie/blob/edd9e848f3c261ed1f520d9a860c40d18b5da256/sccellfie/communication/colocalization_scoring.py#L99-L121)写成乘法，原因就很清楚了。圈内共有 $n$ 个点，合成高分点有 $a$ 个，受体高表达点有 $b$ 个，得分为
+It stays at 0.25. The four pairs are now A→A, A→B, B→A and B→B. We can see why by rewriting the [nested loops in the scoring function](https://github.com/earmingol/scCellFie/blob/edd9e848f3c261ed1f520d9a860c40d18b5da256/sccellfie/communication/colocalization_scoring.py#L99-L121) as multiplication. Of the $n$ spots in the circle, $a$ score high for synthesis and $b$ have high receptor expression. The score is
 
 $$
 C=\frac{a\times b}{n^2}=\frac{a}{n}\times\frac{b}{n}
 $$
 
-**圈一旦固定，分数只取决于两类点各占多少。** 移动圆心，圈进来的点才会变。图 4g 的红色告诉我们，两种信号在腺体和腔面附近都较常见。至于它们来自同一个细胞，还是两个相邻的细胞，这个分数区分不了。
+**For a fixed circle, only the two proportions matter.** Move the center and the circle includes a different set of spots. Red areas in Fig. 4g tell us that both signals are common near the glands and the luminal surface. The score cannot distinguish signals from a single cell from those in neighboring cells.
 
-## 同一片红色，还有哪些解释？
+## What else could explain the red areas?
 
-**先看取样时间。** 正常子宫内膜的代谢也随月经周期变化。图 5b 里，腺体上皮的犬尿氨酸合成分在分泌期逐渐升高，葡萄糖转化为乳酸却在分泌早期就达到高峰。两组样本即便都标着「分泌期」，取样时点也可能让结果不同。把组织和类器官放在一起比较时，还要多问一句，变化方向一致的任务，峰值也出现在同一时刻吗？
+**Check when the samples were taken.** Metabolism in healthy endometrium changes over the menstrual cycle. In Fig. 5b, the score for kynurenine synthesis in glandular epithelium rises through the secretory phase, while the conversion of glucose to lactate peaks early in that phase. Two samples labeled “secretory” could differ simply because they were taken at different times. When tissue and organoids show the same trend, do their peaks also coincide?
 
 &lt;details class="paper-aside" id="cycle"&gt;
-&lt;summary&gt;图 5　类器官复现了哪些周期变化？&lt;/summary&gt;
+&lt;summary&gt;Figure 5 · Which changes in the menstrual cycle do organoids reproduce?&lt;/summary&gt;
 
 &lt;figure id="paper-5" class="paper-fig"&gt;
-  &lt;img src="/posts/sccellfie/fig5.png" width="1689" height="2048" loading="lazy" decoding="async" alt="图 5b、c 显示腺体与腔面上皮随周期变化的任务分。图 5f 蓝底标出类器官与组织趋势相同的任务，粉底标出趋势相反的任务。" /&gt;
-  &lt;figcaption&gt;&lt;strong&gt;原图 5　子宫内膜组织与类器官的周期变化&lt;/strong&gt;&lt;small&gt;Armingol 等（2025） · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F5"&gt;原文图注&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
+  &lt;img src="/posts/sccellfie/fig5.png" width="1689" height="2048" loading="lazy" decoding="async" alt="Panels 5b and 5c trace tasks in glandular and luminal epithelium. In 5f, blue marks matching trends in organoids and tissue. Pink marks opposite trends." /&gt;
+  &lt;figcaption&gt;&lt;strong&gt;Figure 5 · Cycle-dependent changes in endometrial tissue and organoids&lt;/strong&gt;&lt;small&gt;Armingol et al. (2025) · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F5"&gt;Original caption&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
 &lt;/figure&gt;
 
-作者按生理知识排列细胞状态，再用广义加性模型拟合任务分随状态的变化。对照 5b 和 5f，类器官中葡萄糖转化为乳酸的变化方向与组织一致，Tn 抗原合成的方向相反。只比较增殖期和分泌期两个阶段，可能会错过短暂的高峰。
+The authors ordered cell states using known physiology and fitted generalized additive models to task scores across these states. Compare Fig. 5b and 5f. Glucose conversion to lactate changes in the same direction in organoids and tissue. Tn antigen synthesis changes in opposite directions. A comparison of just the proliferative and secretory phases can hide short-lived peaks.
 
 &lt;/details&gt;
 
 &lt;details class="paper-aside" id="lesions"&gt;
-&lt;summary&gt;图 6　以子宫内膜异位症为例，怎样把组间差异放回组织？&lt;/summary&gt;
+&lt;summary&gt;Figure 6 · Where do differences between groups appear in endometriosis lesions?&lt;/summary&gt;
 
 &lt;figure id="paper-6" class="paper-fig"&gt;
-  &lt;img src="/posts/sccellfie/fig6.png" width="1637" height="2048" loading="lazy" decoding="async" alt="图 6a 至 6d 比较患者与对照的在位内膜。6e 显示异位病灶的组织形态和估计的细胞分布，6f 显示同一切片的任务分数。" /&gt;
-  &lt;figcaption&gt;&lt;strong&gt;原图 6　在位内膜中的差异，能在异位病灶里找到吗？&lt;/strong&gt;&lt;small&gt;Armingol 等（2025） · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F6"&gt;原文图注&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
+  &lt;img src="/posts/sccellfie/fig6.png" width="1637" height="2048" loading="lazy" decoding="async" alt="Panels 6a to 6d compare the uterine lining in patients and controls. Panels 6e and 6f show tissue morphology, estimated cell distributions and task scores in an ectopic lesion." /&gt;
+  &lt;figcaption&gt;&lt;strong&gt;Figure 6 · Do differences in the uterine lining appear in ectopic lesions?&lt;/strong&gt;&lt;small&gt;Armingol et al. (2025) · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F6"&gt;Original caption&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
 &lt;/figure&gt;
 
-作者先在子宫内膜异位症患者与对照的在位内膜中，按细胞类型比较任务分。随后又在两位供体的异位病灶上检查空间分布。对照 6e、6f，腔面上皮富集的位置也有较高的苯丙氨酸转化任务分。
+The authors first compared task scores by cell type in the uterine lining of people with endometriosis and controls. They then checked the spatial patterns in ectopic lesions from two donors. In Fig. 6e and 6f, areas enriched in luminal epithelium also have higher scores for phenylalanine conversion.
 
 &lt;/details&gt;
 
-**再看两项任务共享了哪些反应。** 到了子宫内膜样癌切片，图 7 最后一排有个容易读错的数字。图 7f 是一组肿瘤发生相关基因的表达分数。和它相关性最高的是图 7g 的 `N-formylanthranilate` 合成任务，Pearson 相关系数为 **0.404**。图 7h 才换成犬尿氨酸合成与 AHR 的共定位。若把 0.404 当作通讯强度，连它对应的代谢物都读错了。
+**Check which reactions the tasks share.** On the endometrioid carcinoma section, a number in the last row of Fig. 7 is easy to misread. Panel 7f scores the expression of genes linked to tumor development. The strongest correlation with that signature belongs to the `N-formylanthranilate` synthesis task in 7g, with a Pearson coefficient of **0.404**. Panel 7h shows the colocalization of kynurenine synthesis and AHR. Reading 0.404 as the strength of communication would even pick out the wrong metabolite.
 
 &lt;figure id="paper-7" class="paper-fig"&gt;
-  &lt;img src="/posts/sccellfie/fig7.png" width="2041" height="2048" loading="lazy" decoding="async" alt="图 7b 标注恶性、非恶性和混合测点。7f 是肿瘤发生相关基因集分数，7g 是 N-甲酰邻氨基苯甲酸合成任务，7h 才是犬尿氨酸合成与 AHR 表达的空间共定位。" /&gt;
-  &lt;figcaption&gt;&lt;strong&gt;原图 7　肿瘤切片上的组织注释、表达特征与代谢推断&lt;/strong&gt;&lt;small&gt;Armingol 等（2025） · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F7"&gt;原文图注&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
+  &lt;img src="/posts/sccellfie/fig7.png" width="2041" height="2048" loading="lazy" decoding="async" alt="Panel 7b labels malignant, nonmalignant and mixed spots. Panel 7f scores a tumor gene set, 7g shows N-formylanthranilate synthesis and 7h shows kynurenine and AHR colocalization." /&gt;
+  &lt;figcaption&gt;&lt;strong&gt;Figure 7 · Tissue annotations, expression signatures and metabolic predictions in a tumor section&lt;/strong&gt;&lt;small&gt;Armingol et al. (2025) · &lt;a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/#F7"&gt;Original caption&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by-nc/4.0/"&gt;CC BY-NC 4.0&lt;/a&gt;&lt;/small&gt;&lt;/figcaption&gt;
 &lt;/figure&gt;
 
-把两幅图用到的合成任务拆开，就能看出它们为什么可能一起升高。
+Looking inside the two synthesis tasks explains why they might rise together.
 
-| 合成任务 | 共同反应 | 另一条反应 |
+| Synthesis task | Shared reaction | Other reaction |
 | --- | --- | --- |
-| 7g　N-formylanthranilate | `TRPO2` | `LFORKYNHYD`（`KYNU`） |
-| 7h　L-犬尿氨酸 | `TRPO2` | `FKYNH`（`AFMID`） |
+| 7g · N-formylanthranilate | `TRPO2` | `LFORKYNHYD` (`KYNU`) |
+| 7h · L-kynurenine | `TRPO2` | `FKYNH` (`AFMID`) |
 
-`TRPO2` 得分升高，就可能同时抬高两项任务分。要判断变化集中在哪一支，最有用的是把后两条反应各画一遍。
+A higher `TRPO2` score can lift both task scores. To locate the change on a particular branch, map each of the other two reactions separately.
 
-**最后看细胞组成。** 对照图 7b 的组织注释和 7h，作者发现含恶性细胞的区域共定位分数更高。假如这些区域恰好有更多上皮细胞，而上皮细胞本来就富集两种信号，图 7h 同样会变深。
+**Check the cell mix.** Comparing the annotations in Fig. 7b with 7h, the authors found higher colocalization in areas containing malignant cells. If those areas have more epithelial cells and epithelial cells are already rich in both signals, that alone could deepen the red in Fig. 7h.
 
-我会选上皮细胞比例和测序深度相近的区域重做比较，再改变邻域半径，看高分区是否稳定。另一个对照是保留组织分区，在区内打乱受体表达的位置，看看随机配对能否产生相似的红色区域。若差异依旧，就有了进一步测量犬尿氨酸浓度和 AHR 活性的具体位置。
+I would repeat the comparison in regions with similar epithelial fractions and sequencing depth, then vary the radius to see whether the same regions keep scoring high. Another control would preserve tissue compartments while shuffling receptor expression within each one. How often would chance pairings yield similar red patches? A difference that survives these checks would point to specific places to measure kynurenine concentration and AHR activity.
 
-再回到开头的搜索框。除了 `AHR`，现在还能查 `IDO1` 和 `AFMID`。更重要的是，我们知道该去切片的哪个区域找它们，该拿什么区域作对照。**scCellFie 把一个搜不到的分子，变成了几个可以逐一检验的问题。**
+Back at the search box, we can now look for `IDO1` and `AFMID` alongside `AHR`. More importantly, we know where to look on the section and which regions to use as controls. **scCellFie turns a molecule we cannot search for into a series of questions we can test.**
 
-## 原文与复算
+## Paper and calculations
 
-- Armingol 等，[Atlas-scale metabolic activities inferred from single-cell and spatial transcriptomics](https://doi.org/10.1101/2025.05.09.653038)，bioRxiv 预印本 v1，2025 年 5 月。
-- [下载复算笔记本](/posts/sccellfie/read-scores.ipynb) · [软件教程](https://sccellfie.readthedocs.io/en/latest/) · [图 7 分析代码](https://github.com/ventolab/scCellFie-Paper-Code/blob/9263bce545f0cc82e2071ba9c8c8957179bbcaeb/Endometrial-Carcinoma/01-Endometrial-Carcinoma-Spatial.ipynb)。笔记本含四点配对、任务注释和胰腺排名的计算结果。
+- Armingol et al., [Atlas-scale metabolic activities inferred from single-cell and spatial transcriptomics](https://doi.org/10.1101/2025.05.09.653038), bioRxiv preprint v1, May 2025.
+- [Download the notebook](/posts/sccellfie/read-scores.en.ipynb) · [Software tutorials](https://sccellfie.readthedocs.io/en/latest/) · [Analysis for Fig. 7](https://github.com/ventolab/scCellFie-Paper-Code/blob/9263bce545f0cc82e2071ba9c8c8957179bbcaeb/Endometrial-Carcinoma/01-Endometrial-Carcinoma-Spatial.ipynb). The notebook includes the four-spot example, task annotations and the calculations behind the pancreatic ranking.
 
 &lt;details class="paper-aside" id="credits"&gt;
-&lt;summary&gt;图源与许可&lt;/summary&gt;
+&lt;summary&gt;Figure credits and licensing&lt;/summary&gt;
 
-图 1–7 来自[原文](https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/)，采用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans) 许可。开篇并列展示 4e 和 4g 局部，中文图题与互动示例为本文所加。封面为 AI 概念图。
+Figures 1–7 are from the [original paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC12132331/) under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The opening comparison shows details of panels 4e and 4g side by side. Figure headings, explanations and the interactive example were added for this article. The cover is an AI-generated illustration.
 
-4a、4b 由论文作者改绘自 [Marečková 等（2024）](https://doi.org/10.1038/s41588-024-01873-w)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。4d、图 7 的组织图像和空间数据分别来自 [Garcia-Alonso 等（2021）](https://doi.org/10.1038/s41588-021-00972-2) 和 [Barkley 等（2022）](https://doi.org/10.1038/s41588-022-01141-9)。
+The paper’s authors adapted panels 4a and 4b from [Marečková et al. (2024)](https://doi.org/10.1038/s41588-024-01873-w) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Tissue images and spatial data in panel 4d and Fig. 7 come from [Garcia-Alonso et al. (2021)](https://doi.org/10.1038/s41588-021-00972-2) and [Barkley et al. (2022)](https://doi.org/10.1038/s41588-022-01141-9), respectively.
 
 &lt;/details&gt;
 
-&lt;script src="/posts/sccellfie/figures.js" defer&gt;&lt;/script&gt;
-&lt;script src="/posts/sccellfie/pairs.js" defer&gt;&lt;/script&gt;</content></entry><entry><title>Dream began from here</title><url>/2019/12/19/Dream/</url><content>Something started.</content></entry><entry><title>Hello World</title><url>/2019/10/29/hello-world/</url><content>Welcome to [Hexo](https://hexo.io/)! This is your very first post. Check [documentation](https://hexo.io/docs/) for more info. If you get any problems when using Hexo, you can find the answer in [troubleshooting](https://hexo.io/docs/troubleshooting.html) or you can ask me on [GitHub](https://github.com/hexojs/hexo/issues).
+&lt;script src="/posts/sccellfie/figures.js" defer data-astro-rerun&gt;&lt;/script&gt;
+&lt;script src="/posts/sccellfie/pairs.js" defer data-astro-rerun&gt;&lt;/script&gt;</content></entry><entry><title>Dream began from here</title><url>/2019/12/19/Dream/</url><content>Something started.</content></entry><entry><title>Hello World</title><url>/2019/10/29/hello-world/</url><content>Welcome to [Hexo](https://hexo.io/)! This is your very first post. Check [documentation](https://hexo.io/docs/) for more info. If you get any problems when using Hexo, you can find the answer in [troubleshooting](https://hexo.io/docs/troubleshooting.html) or you can ask me on [GitHub](https://github.com/hexojs/hexo/issues).
 
 ## Quick Start
 

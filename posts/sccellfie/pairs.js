@@ -1,5 +1,6 @@
 // A self-contained illustration of pairwise_concordance on a single fixed neighborhood.
 (() => {
+  const t=(en,zh)=>document.documentElement.lang==='en'?en:zh;
   const host=document.getElementById('pair-lab');
   if(!host || host.shadowRoot) return;
   const root=host.attachShadow({mode:'open'});
@@ -45,17 +46,17 @@ output span{display:block;margin:5px 0 0}
  output b{display:block;white-space:nowrap}
 }
 </style>
-<section aria-label="四个测点的空间共定位计算示例">
- <header><strong>四个测点，十六种配对</strong><small>假设数据</small></header>
- <p>点「完全重合」交换受体的位置，也可以逐格改变高于阈值的测点。</p>
- <div class="options"><button type="button">完全错开</button><button type="button">完全重合</button><button type="button">部分重合</button></div>
- <div class="grid" role="group" aria-label="指定合成任务分和受体表达高于阈值的测点">
-  <span>测点</span><b>A</b><b>B</b><b>C</b><b>D</b>
+<section aria-label="${t('Colocalization across four spots','四个测点的空间共定位计算示例')}">
+ <header><strong>${t('Four spots, sixteen pairs','四个测点，十六种配对')}</strong><small>${t('Example data','假设数据')}</small></header>
+ <p>${t('Choose Full overlap to move receptor expression, or tap individual cells in the grid to change which spots exceed each threshold.','点「完全重合」交换受体的位置，也可以逐格改变高于阈值的测点。')}</p>
+ <div class="options"><button type="button">${t('No overlap','完全错开')}</button><button type="button">${t('Full overlap','完全重合')}</button><button type="button">${t('Partial overlap','部分重合')}</button></div>
+ <div class="grid" role="group" aria-label="${t('Select spots above the synthesis and receptor expression thresholds','指定合成任务分和受体表达高于阈值的测点')}">
+  <span>${t('Spot','测点')}</span><b>A</b><b>B</b><b>C</b><b>D</b>
  </div>
  <div class="result">
   <div class="matrix" aria-hidden="true"></div>
   <div><output aria-live="polite"></output>
-  <p>行是发送方，列是接收方。红格表示满足两个条件的配对，包含对角线。</p></div>
+  <p>${t('Rows are senders and columns are receivers. Red squares mark pairs that meet both conditions, including pairs on the diagonal.','行是发送方，列是接收方。红格表示满足两个条件的配对，包含对角线。')}</p></div>
  </div>
 </section>`;
   const dots=['A','B','C','D'];
@@ -64,7 +65,7 @@ output span{display:block;margin:5px 0 0}
   const examples=['11000011','11001100','11000110'];
   let active=examples[0].split('').map(Number);
   const fields=[];
-  for(const [row,label] of ['合成分','AHR'].entries()){
+  for(const [row,label] of [t('Synthesis','合成分'),'AHR'].entries()){
     const name=document.createElement('span');
     name.textContent=label;
     grid.append(name);
@@ -73,7 +74,7 @@ output span{display:block;margin:5px 0 0}
       const button=document.createElement('button');
       button.type='button';
       button.dataset.row=row;
-      button.setAttribute('aria-label',dot+' 点'+label+'高于阈值');
+      button.setAttribute('aria-label',t('Spot '+dot+' '+label+' above threshold',dot+' 点'+label+'高于阈值'));
       button.onclick=()=>{active[k]=1-active[k];update()};
       grid.append(button);
       fields.push(button);
@@ -89,7 +90,7 @@ output span{display:block;margin:5px 0 0}
   function update(){
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',active.join('')===examples[i]));
     fields.forEach((b,k)=>{
-      b.textContent=active[k]?'高':'–';
+      b.textContent=active[k]?t('High','高'):'–';
       b.setAttribute('aria-pressed',!!active[k]);
     });
     matrix.replaceChildren();
@@ -105,7 +106,7 @@ output span{display:block;margin:5px 0 0}
         span(on?'✓':'',on?'tile on':'tile');
       }
     }
-    output.innerHTML='<small>邻域共定位分数</small><b>'+pairs+' / 16 = '+pairs/16+'</b><span>同一测点两项都高的有 '+shared+' 个</span>';
+    output.innerHTML='<small>'+t('Neighborhood colocalization','邻域共定位分数')+'</small><b>'+pairs+' / 16 = '+pairs/16+'</b><span>'+t('Spots high for both signals: '+shared,'同一测点两项都高的有 '+shared+' 个')+'</span>';
   }
   buttons.forEach((b,i)=>b.onclick=()=>{active=examples[i].split('').map(Number);update()});
   update();
