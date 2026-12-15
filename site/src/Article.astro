@@ -13,11 +13,16 @@ const newer=posts[index-1],older=posts[index+1];
     <a href={post.section.url}>← {post.section.name}</a>
     {post.categories.map(c=><a href={categoryUrl(post.section,c)}>{c}</a>)}
   </div>
+  {post.series && <div class="series-line">
+    <span class="article-series" data-pagefind-meta="series">{post.series}</span>
+    {post.draft && <b>草稿</b>}
+  </div>}
   <h1 data-pagefind-meta="title">{post.title}</h1>
   <div class="meta" data-pagefind-ignore>
+    {post.author && <span class="byline">文 / <span data-pagefind-meta="author">{post.author}</span></span>}
     <Icon name="date" size={16}/><time datetime={post.date}>{post.date}</time>
     <Icon name="time" size={16}/>约 {post.minutes} 分钟
-    {post.draft && <b>草稿</b>}
+    {post.draft && !post.series && <b>草稿</b>}
   </div>
   {post.cover && <img class="lead" width="840" height="473" src={post.cover} alt=""/>}
   {headings.length>0 && <aside class="toc" data-pagefind-ignore>

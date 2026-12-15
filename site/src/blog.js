@@ -42,7 +42,8 @@ function makePost(m) {
   const excerpt = data.description?.trim() || plain.split(/\r?\n/)[0].slice(0,130);
   const chinese = plain.match(/\p{Script=Han}/gu)?.length ?? 0;
   const words = plain.match(/[A-Za-z0-9]+/g)?.length ?? 0;
-  const minutes = Math.max(1, Math.ceil(chinese/350 + words/210));
+  const minutes = Number.isInteger(data.readingMinutes) && data.readingMinutes > 0
+    ? data.readingMinutes : Math.max(1, Math.ceil(chinese/350 + words/210));
   const section = data.section ? sections.find(s=>s.name===data.section) : essays;
   if(!section) throw Error('未知栏目 '+data.section+'，请检查 '+m.file);
   const categories = list(data.categories).map(c=>c.toUpperCase()==='ACG' ? acg.name : c);
